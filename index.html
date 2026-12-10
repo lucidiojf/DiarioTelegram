@@ -33,7 +33,7 @@
     }
     .form-add {
       display: flex;
-      flex-wrap: wrap;
+      flex-direction: column;
       gap: 8px;
       padding: 10px;
       border: 1px solid #cccccc;
@@ -41,17 +41,26 @@
       background: #fafafa;
       margin-bottom: 12px;
     }
-    .form-add input[type="url"],
-    .form-add input[type="text"] {
-      flex: 1 1 200px;
+    .form-linha {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
     }
-    input, button {
+    .form-linha input[type="text"] {
+      flex: 1 1 220px;
+    }
+    textarea, input, button {
       font-size: 0.92rem;
       padding: 8px 10px;
       border: 1px solid #444444;
       border-radius: 6px;
       background: #ffffff;
       color: #111111;
+      font-family: Arial, Helvetica, sans-serif;
+    }
+    textarea {
+      min-height: 76px;
+      resize: vertical;
     }
     button {
       cursor: pointer;
@@ -123,9 +132,11 @@
     </div>
 
     <form class="form-add" id="formAdd">
-      <input type="url" id="campoUrl" placeholder="Link direto da foto (https://...)" />
-      <input type="text" id="campoLegenda" placeholder="Legenda da foto..." />
-      <button type="submit" id="btnSalvar">Salvar</button>
+      <textarea id="campoUrls" placeholder="Cole 1 ou vários links diretos de fotos (um por linha, https://...)"></textarea>
+      <div class="form-linha">
+        <input type="text" id="campoLegenda" placeholder="Legenda para as fotos..." />
+        <button type="submit" id="btnSalvar">Salvar</button>
+      </div>
     </form>
 
     <div class="status" id="status">Carregando registros...</div>
@@ -180,7 +191,7 @@
       const status = document.getElementById('status');
 
       const filtrados = itens.filter(item => {
-        const dataFormatada = normalizarDataBr(item.data || item.data_envio || '');
+        const dataFormatada = normalizarDataBr(item.data || '');
         const bateData = !dataIso || brParaIso(dataFormatada) === dataIso;
         const alvoTexto = `${item.legenda || ''} ${dataFormatada} ${item.ano || ''}`.toLowerCase();
         const bateTexto = !termo || alvoTexto.indexOf(termo) !== -1;
@@ -234,35 +245,47 @@
 
     document.getElementById('formAdd').addEventListener('submit', async function (e) {
       e.preventDefault();
-      const inputUrl = document.getElementById('campoUrl');
+      const inputUrls = document.getElementById('campoUrls');
       const inputLegenda = document.getElementById('campoLegenda');
       const btnSalvar = document.getElementById('btnSalvar');
       const status = document.getElementById('status');
 
-      const url = inputUrl.value.trim();
+      const linhas = inputUrls.value
+        .split(/\r?\n/)
+        .map(u => u.trim())
+        .filter(u => u.length > 0);
       const legenda = inputLegenda.value.trim();
 
-      if (!url && !legenda) {
-        status.textContent = 'Preencha o link da foto ou a legenda antes de salvar.';
+      if (linhas.length === 0 && !legenda) {
+        status.textContent = 'Cole pelo menos um link de foto ou digite uma legenda.';
         return;
       }
 
+      const fila = linhas.length > 0 ? linhas : [''];
+
       btnSalvar.disabled = true;
-      status.textContent = 'Salvando na planilha...';
+      let salvos = 0;
 
       try {
-        const endpoint = `${API_URL}?acao=add&url=${encodeURIComponent(url)}&legenda=${encodeURIComponent(legenda)}`;
-        const resp = await fetch(endpoint);
-        const json = await resp.json();
-        if (!json || !json.ok) {
-          throw new Error(json && json.error ? json.error : 'Falha ao salvar na planilha.');
+        for (let i = 0; i < fila.length; i++) {
+          const urlAtual = fila[i];
+          status.textContent = `Salvando ${i + 1} de ${fila.length}...`;
+          const endpoint = `${API_URL}?acao=add&url=${encodeURIComponent(urlAtual)}&legenda=${encodeURIComponent(legenda)}`;
+          const resp = await fetch(endpoint);
+          const json = await resp.json();
+          if (!json || !json.ok) {
+            throw new Error(json && json.error ? json.error : `Falha no item ${i + 1}.`);
+          }
+          salvos++;
         }
-        inputUrl.value = '';
+
+        inputUrls.value = '';
         inputLegenda.value = '';
         await carregarDados();
-        status.textContent = `Salvo com sucesso (ID #${json.added ? json.added.id : ''}).`;
+        status.textContent = `${salvos} registro(s) salvo(s) com sucesso.`;
       } catch (err) {
-        status.textContent = `Erro ao salvar: ${err.message || err}`;
+        await carregarDados();
+        status.textContent = `Salvos ${salvos} antes do erro: ${err.message || err}`;
       } finally {
         btnSalvar.disabled = false;
       }
