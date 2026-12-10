@@ -8,7 +8,7 @@
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      padding: 14px;
+      padding: 12px;
       font-family: Arial, Helvetica, sans-serif;
       background: #ffffff;
       color: #111111;
@@ -23,11 +23,11 @@
       gap: 8px;
       align-items: center;
       border-bottom: 1px solid #d4d4d4;
-      padding-bottom: 12px;
-      margin-bottom: 12px;
+      padding-bottom: 10px;
+      margin-bottom: 10px;
     }
     .topo h1 {
-      font-size: 1.15rem;
+      font-size: 1.1rem;
       margin: 0;
       margin-right: auto;
     }
@@ -39,7 +39,7 @@
       border: 1px solid #cccccc;
       border-radius: 8px;
       background: #fafafa;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
     .form-linha {
       display: flex;
@@ -47,11 +47,11 @@
       gap: 8px;
     }
     .form-linha input[type="text"] {
-      flex: 1 1 220px;
+      flex: 1 1 200px;
     }
     textarea, input, button {
-      font-size: 0.92rem;
-      padding: 8px 10px;
+      font-size: 0.9rem;
+      padding: 7px 10px;
       border: 1px solid #444444;
       border-radius: 6px;
       background: #ffffff;
@@ -59,7 +59,7 @@
       font-family: Arial, Helvetica, sans-serif;
     }
     textarea {
-      min-height: 76px;
+      min-height: 68px;
       resize: vertical;
     }
     button {
@@ -74,50 +74,100 @@
       cursor: wait;
     }
     .status {
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       color: #222222;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
     .galeria {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-      gap: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
     }
     .card {
+      display: flex;
+      align-items: center;
+      gap: 10px;
       border: 1px solid #cccccc;
       border-radius: 8px;
-      padding: 10px;
+      padding: 8px;
       background: #ffffff;
     }
-    .card img {
-      width: 100%;
-      height: 200px;
+    .miniatura {
+      width: 68px;
+      height: 68px;
+      min-width: 68px;
       object-fit: cover;
       border-radius: 6px;
-      display: block;
+      border: 1px solid #d4d4d4;
       background: #f5f5f5;
-      margin-bottom: 8px;
+      cursor: zoom-in;
+      display: block;
+    }
+    .info {
+      flex: 1;
+      min-width: 0;
     }
     .data-tag {
-      font-size: 0.84rem;
+      font-size: 0.82rem;
       font-weight: bold;
       color: #222222;
-      margin-bottom: 4px;
+      margin-bottom: 3px;
     }
     .legenda {
-      font-size: 0.94rem;
+      font-size: 0.92rem;
       color: #111111;
       word-break: break-word;
     }
-    .link-externo {
-      display: inline-block;
-      margin-top: 8px;
-      font-size: 0.84rem;
+    .acoes-item {
+      margin-top: 4px;
+      display: flex;
+      gap: 10px;
+      font-size: 0.8rem;
+    }
+    .link-acao {
       color: #0b57d0;
       text-decoration: none;
+      cursor: pointer;
+      background: none;
+      border: none;
+      padding: 0;
+      font-size: 0.8rem;
+      font-weight: normal;
     }
-    .link-externo:hover {
+    .link-acao:hover {
       text-decoration: underline;
+      background: none;
+    }
+    .modal-fundo {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.82);
+      z-index: 9999;
+      padding: 16px;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .modal-fundo.aberto {
+      display: flex;
+    }
+    .modal-fundo img {
+      max-width: 100%;
+      max-height: 78vh;
+      border-radius: 6px;
+      background: #ffffff;
+    }
+    .modal-legenda {
+      color: #ffffff;
+      font-size: 0.92rem;
+      text-align: center;
+      max-width: 90%;
+    }
+    .modal-botoes {
+      display: flex;
+      gap: 8px;
     }
   </style>
 </head>
@@ -143,8 +193,17 @@
     <div class="galeria" id="galeria"></div>
   </div>
 
+  <div class="modal-fundo" id="modalZoom">
+    <img id="modalImg" src="" alt="Foto ampliada" />
+    <div class="modal-legenda" id="modalLegenda"></div>
+    <div class="modal-botoes">
+      <a id="modalLinkExterno" href="#" target="_blank" rel="noopener noreferrer" style="color:#ffffff;font-size:0.9rem;padding:7px 10px;">Abrir original</a>
+      <button type="button" id="btnFecharModal">Fechar</button>
+    </div>
+  </div>
+
   <script>
-    const API_URL = 'https://script.google.com/macros/s/AKfycbx6Y00sj1d99Z_ayr08Gs1pttz8A11_n8LTi-tUcof3KHERQWXKOmg6KD_f9lgEIM6B/exec';
+    const API_URL = 'COLE_AQUI_O_SEU_URL_EXEC';
     let itens = [];
 
     function normalizarDataBr(valor) {
@@ -184,6 +243,20 @@
         .replace(/"/g, '&quot;');
     }
 
+    function abrirZoom(url, legenda) {
+      const modal = document.getElementById('modalZoom');
+      document.getElementById('modalImg').src = url;
+      document.getElementById('modalLegenda').textContent = legenda || '';
+      document.getElementById('modalLinkExterno').href = url;
+      modal.classList.add('aberto');
+    }
+
+    function fecharZoom() {
+      const modal = document.getElementById('modalZoom');
+      modal.classList.remove('aberto');
+      document.getElementById('modalImg').src = '';
+    }
+
     function renderizar() {
       const dataIso = document.getElementById('filtroData').value;
       const termo = document.getElementById('filtroTexto').value.trim().toLowerCase();
@@ -205,7 +278,7 @@
         return;
       }
 
-      galeria.innerHTML = filtrados.map(item => {
+      galeria.innerHTML = filtrados.map((item, idx) => {
         const imgUrl = String(item.url || item.file_id || '').trim();
         const podeMostrarImg = eLinkImagemValido(imgUrl);
         const dataExibicao = normalizarDataBr(item.data) || item.dia_mes || '';
@@ -215,16 +288,30 @@
         return `
           <article class="card">
             ${podeMostrarImg
-              ? `<img src="${escaparHtml(imgUrl)}" alt="${escaparHtml(legendaExibicao)}" loading="lazy" onerror="this.style.display='none'" />`
+              ? `<img class="miniatura" data-idx="${idx}" src="${escaparHtml(imgUrl)}" alt="${escaparHtml(legendaExibicao)}" loading="lazy" onerror="this.style.display='none'" />`
               : ''}
-            <div class="data-tag">${escaparHtml(dataExibicao)}${anoExibicao ? ` • ${escaparHtml(anoExibicao)}` : ''}</div>
-            <div class="legenda">${escaparHtml(legendaExibicao)}</div>
-            ${podeMostrarImg
-              ? `<a class="link-externo" href="${escaparHtml(imgUrl)}" target="_blank" rel="noopener noreferrer">Abrir imagem</a>`
-              : ''}
+            <div class="info">
+              <div class="data-tag">${escaparHtml(dataExibicao)}${anoExibicao ? ` • ${escaparHtml(anoExibicao)}` : ''}</div>
+              <div class="legenda">${escaparHtml(legendaExibicao)}</div>
+              ${podeMostrarImg
+                ? `<div class="acoes-item">
+                    <button type="button" class="link-acao btn-ampliar" data-idx="${idx}">Ampliar</button>
+                    <a class="link-acao" href="${escaparHtml(imgUrl)}" target="_blank" rel="noopener noreferrer">Abrir link</a>
+                   </div>`
+                : ''}
+            </div>
           </article>
         `;
       }).join('');
+
+      galeria.querySelectorAll('.miniatura, .btn-ampliar').forEach(el => {
+        el.addEventListener('click', () => {
+          const item = filtrados[Number(el.getAttribute('data-idx'))];
+          if (!item) return;
+          const imgUrl = String(item.url || item.file_id || '').trim();
+          abrirZoom(imgUrl, `${normalizarDataBr(item.data)} — ${item.legenda || ''}`);
+        });
+      });
     }
 
     async function carregarDados() {
@@ -291,6 +378,10 @@
       }
     });
 
+    document.getElementById('btnFecharModal').addEventListener('click', fecharZoom);
+    document.getElementById('modalZoom').addEventListener('click', (e) => {
+      if (e.target.id === 'modalZoom') fecharZoom();
+    });
     document.getElementById('filtroData').addEventListener('change', renderizar);
     document.getElementById('filtroTexto').addEventListener('input', renderizar);
     document.getElementById('btnLimpar').addEventListener('click', () => {
