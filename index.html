@@ -8,7 +8,7 @@
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      padding: 16px;
+      padding: 14px;
       font-family: Arial, Helvetica, sans-serif;
       background: #ffffff;
       color: #111111;
@@ -20,14 +20,14 @@
     .topo {
       display: flex;
       flex-wrap: wrap;
-      gap: 10px;
+      gap: 8px;
       align-items: center;
       border-bottom: 1px solid #d4d4d4;
       padding-bottom: 12px;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
     .topo h1 {
-      font-size: 1.2rem;
+      font-size: 1.15rem;
       margin: 0;
       margin-right: auto;
     }
@@ -35,18 +35,18 @@
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
-      padding: 12px;
+      padding: 10px;
       border: 1px solid #cccccc;
       border-radius: 8px;
       background: #fafafa;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
     .form-add input[type="url"],
     .form-add input[type="text"] {
-      flex: 1 1 220px;
+      flex: 1 1 200px;
     }
     input, button {
-      font-size: 0.95rem;
+      font-size: 0.92rem;
       padding: 8px 10px;
       border: 1px solid #444444;
       border-radius: 6px;
@@ -65,14 +65,14 @@
       cursor: wait;
     }
     .status {
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       color: #222222;
       margin-bottom: 12px;
     }
     .galeria {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-      gap: 14px;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 12px;
     }
     .card {
       border: 1px solid #cccccc;
@@ -82,7 +82,7 @@
     }
     .card img {
       width: 100%;
-      height: 210px;
+      height: 200px;
       object-fit: cover;
       border-radius: 6px;
       display: block;
@@ -90,20 +90,20 @@
       margin-bottom: 8px;
     }
     .data-tag {
-      font-size: 0.85rem;
+      font-size: 0.84rem;
       font-weight: bold;
       color: #222222;
       margin-bottom: 4px;
     }
     .legenda {
-      font-size: 0.95rem;
+      font-size: 0.94rem;
       color: #111111;
       word-break: break-word;
     }
     .link-externo {
       display: inline-block;
       margin-top: 8px;
-      font-size: 0.85rem;
+      font-size: 0.84rem;
       color: #0b57d0;
       text-decoration: none;
     }
@@ -136,13 +136,33 @@
     const API_URL = 'https://script.google.com/macros/s/AKfycbx6Y00sj1d99Z_ayr08Gs1pttz8A11_n8LTi-tUcof3KHERQWXKOmg6KD_f9lgEIM6B/exec';
     let itens = [];
 
+    function normalizarDataBr(valor) {
+      const s = String(valor || '').trim();
+      if (!s) return '';
+      if (/^\d{2}\/\d{2}\/\d{4}$/.test(s)) return s;
+      const d = new Date(s);
+      if (!isNaN(d.getTime())) {
+        const dia = String(d.getDate()).padStart(2, '0');
+        const mes = String(d.getMonth() + 1).padStart(2, '0');
+        const ano = d.getFullYear();
+        return `${dia}/${mes}/${ano}`;
+      }
+      return s;
+    }
+
     function brParaIso(dataBr) {
-      const partes = String(dataBr || '').trim().split('/');
+      const limpo = normalizarDataBr(dataBr);
+      const partes = limpo.split('/');
       if (partes.length !== 3) return '';
       const dia = partes[0].trim().padStart(2, '0');
       const mes = partes[1].trim().padStart(2, '0');
       const ano = partes[2].trim();
       return `${ano}-${mes}-${dia}`;
+    }
+
+    function eLinkImagemValido(str) {
+      const s = String(str || '').trim();
+      return /^https?:\/\/.+/i.test(s);
     }
 
     function escaparHtml(str) {
@@ -160,8 +180,9 @@
       const status = document.getElementById('status');
 
       const filtrados = itens.filter(item => {
-        const bateData = !dataIso || brParaIso(item.data) === dataIso;
-        const alvoTexto = `${item.legenda || ''} ${item.data || ''} ${item.ano || ''}`.toLowerCase();
+        const dataFormatada = normalizarDataBr(item.data || item.data_envio || '');
+        const bateData = !dataIso || brParaIso(dataFormatada) === dataIso;
+        const alvoTexto = `${item.legenda || ''} ${dataFormatada} ${item.ano || ''}`.toLowerCase();
         const bateTexto = !termo || alvoTexto.indexOf(termo) !== -1;
         return bateData && bateTexto;
       });
@@ -175,16 +196,21 @@
 
       galeria.innerHTML = filtrados.map(item => {
         const imgUrl = String(item.url || item.file_id || '').trim();
-        const temHttp = imgUrl.indexOf('http://') === 0 || imgUrl.indexOf('https://') === 0;
-        const dataExibicao = item.data || item.dia_mes || '';
+        const podeMostrarImg = eLinkImagemValido(imgUrl);
+        const dataExibicao = normalizarDataBr(item.data) || item.dia_mes || '';
+        const anoExibicao = String(item.ano || '').trim();
         const legendaExibicao = item.legenda || '(Sem legenda)';
 
         return `
           <article class="card">
-            ${temHttp ? `<img src="${escaparHtml(imgUrl)}" alt="${escaparHtml(legendaExibicao)}" loading="lazy" />` : ''}
-            <div class="data-tag">${escaparHtml(dataExibicao)}${item.ano ? ` • ${escaparHtml(item.ano)}` : ''}</div>
+            ${podeMostrarImg
+              ? `<img src="${escaparHtml(imgUrl)}" alt="${escaparHtml(legendaExibicao)}" loading="lazy" onerror="this.style.display='none'" />`
+              : ''}
+            <div class="data-tag">${escaparHtml(dataExibicao)}${anoExibicao ? ` • ${escaparHtml(anoExibicao)}` : ''}</div>
             <div class="legenda">${escaparHtml(legendaExibicao)}</div>
-            ${temHttp ? `<a class="link-externo" href="${escaparHtml(imgUrl)}" target="_blank" rel="noopener noreferrer">Abrir imagem</a>` : ''}
+            ${podeMostrarImg
+              ? `<a class="link-externo" href="${escaparHtml(imgUrl)}" target="_blank" rel="noopener noreferrer">Abrir imagem</a>`
+              : ''}
           </article>
         `;
       }).join('');
