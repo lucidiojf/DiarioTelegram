@@ -92,15 +92,26 @@
       padding: 8px;
       background: #ffffff;
     }
-    .miniatura {
+    .miniatura-box {
       width: 68px;
       height: 68px;
       min-width: 68px;
-      object-fit: cover;
       border-radius: 6px;
       border: 1px solid #d4d4d4;
       background: #f5f5f5;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
       cursor: zoom-in;
+      font-size: 0.72rem;
+      color: #555555;
+      text-align: center;
+    }
+    .miniatura-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
       display: block;
     }
     .info {
@@ -168,6 +179,7 @@
     .modal-botoes {
       display: flex;
       gap: 8px;
+      align-items: center;
     }
   </style>
 </head>
@@ -280,20 +292,22 @@
 
       galeria.innerHTML = filtrados.map((item, idx) => {
         const imgUrl = String(item.url || item.file_id || '').trim();
-        const podeMostrarImg = eLinkImagemValido(imgUrl);
+        const temLink = eLinkImagemValido(imgUrl);
         const dataExibicao = normalizarDataBr(item.data) || item.dia_mes || '';
         const anoExibicao = String(item.ano || '').trim();
         const legendaExibicao = item.legenda || '(Sem legenda)';
 
         return `
           <article class="card">
-            ${podeMostrarImg
-              ? `<img class="miniatura" data-idx="${idx}" src="${escaparHtml(imgUrl)}" alt="${escaparHtml(legendaExibicao)}" loading="lazy" onerror="this.style.display='none'" />`
+            ${temLink
+              ? `<div class="miniatura-box" data-idx="${idx}" title="Clique para ampliar">
+                   <img src="${escaparHtml(imgUrl)}" alt="${escaparHtml(legendaExibicao)}" loading="lazy" onerror="this.style.display='none'; this.parentNode.textContent='Sem prévia';" />
+                 </div>`
               : ''}
             <div class="info">
               <div class="data-tag">${escaparHtml(dataExibicao)}${anoExibicao ? ` • ${escaparHtml(anoExibicao)}` : ''}</div>
               <div class="legenda">${escaparHtml(legendaExibicao)}</div>
-              ${podeMostrarImg
+              ${temLink
                 ? `<div class="acoes-item">
                     <button type="button" class="link-acao btn-ampliar" data-idx="${idx}">Ampliar</button>
                     <a class="link-acao" href="${escaparHtml(imgUrl)}" target="_blank" rel="noopener noreferrer">Abrir link</a>
@@ -304,7 +318,7 @@
         `;
       }).join('');
 
-      galeria.querySelectorAll('.miniatura, .btn-ampliar').forEach(el => {
+      galeria.querySelectorAll('.miniatura-box, .btn-ampliar').forEach(el => {
         el.addEventListener('click', () => {
           const item = filtrados[Number(el.getAttribute('data-idx'))];
           if (!item) return;
