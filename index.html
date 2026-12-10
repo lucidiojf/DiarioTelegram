@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Diário por Data</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: Arial, Helvetica, sans-serif;
+      background: #ffffff;
+      color: #111111;
+    }
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+    }
+    .topo {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      border-bottom: 1px solid #d4d4d4;
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+    }
+    .topo h1 {
+      font-size: 1.2rem;
+      margin: 0;
+      margin-right: auto;
+    }
+    .form-add {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 12px;
+      border: 1px solid #cccccc;
+      border-radius: 8px;
+      background: #fafafa;
+      margin-bottom: 14px;
+    }
+    .form-add input[type="url"],
+    .form-add input[type="text"] {
+      flex: 1 1 220px;
+    }
+    input, button {
+      font-size: 0.95rem;
+      padding: 8px 10px;
+      border: 1px solid #444444;
+      border-radius: 6px;
+      background: #ffffff;
+      color: #111111;
+    }
+    button {
+      cursor: pointer;
+      font-weight: bold;
+    }
+    button:hover:not(:disabled) {
+      background: #eeeeee;
+    }
+    button:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+    .status {
+      font-size: 0.9rem;
+      color: #222222;
+      margin-bottom: 12px;
+    }
+    .galeria {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 14px;
+    }
+    .card {
+      border: 1px solid #cccccc;
+      border-radius: 8px;
+      padding: 10px;
+      background: #ffffff;
+    }
+    .card img {
+      width: 100%;
+      height: 210px;
+      object-fit: cover;
+      border-radius: 6px;
+      display: block;
+      background: #f5f5f5;
+      margin-bottom: 8px;
+    }
+    .data-tag {
+      font-size: 0.85rem;
+      font-weight: bold;
+      color: #222222;
+      margin-bottom: 4px;
+    }
+    .legenda {
+      font-size: 0.95rem;
+      color: #111111;
+      word-break: break-word;
+    }
+    .link-externo {
+      display: inline-block;
+      margin-top: 8px;
+      font-size: 0.85rem;
+      color: #0b57d0;
+      text-decoration: none;
+    }
+    .link-externo:hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="topo">
+      <h1>Diário por Data</h1>
+      <input type="date" id="filtroData" title="Filtrar por data" />
+      <input type="search" id="filtroTexto" placeholder="Buscar na legenda ou ano..." />
+      <button type="button" id="btnLimpar">Todos</button>
+      <button type="button" id="btnAtualizar">Atualizar</button>
+    </div>
+
+    <form class="form-add" id="formAdd">
+      <input type="url" id="campoUrl" placeholder="Link direto da foto (https://...)" />
+      <input type="text" id="campoLegenda" placeholder="Legenda da foto..." />
+      <button type="submit" id="btnSalvar">Salvar</button>
+    </form>
+
+    <div class="status" id="status">Carregando registros...</div>
+    <div class="galeria" id="galeria"></div>
+  </div>
+
+  <script>
+    const API_URL = 'COLE_AQUI_O_SEU_URL_EXEC';
+    let itens = [];
+
+    function brParaIso(dataBr) {
+      const partes = String(dataBr || '').trim().split('/');
+      if (partes.length !== 3) return '';
+      const dia = partes[0].trim().padStart(2, '0');
+      const mes = partes[1].trim().padStart(2, '0');
+      const ano = partes[2].trim();
+      return `${ano}-${mes}-${dia}`;
+    }
+
+    function escaparHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function renderizar() {
+      const dataIso = document.getElementById('filtroData').value;
+      const termo = document.getElementById('filtroTexto').value.trim().toLowerCase();
+      const galeria = document.getElementById('galeria');
+      const status = document.getElementById('status');
+
+      const filtrados = itens.filter(item => {
+        const bateData = !dataIso || brParaIso(item.data) === dataIso;
+        const alvoTexto = `${item.legenda || ''} ${item.data || ''} ${item.ano || ''}`.toLowerCase();
+        const bateTexto = !termo || alvoTexto.indexOf(termo) !== -1;
+        return bateData && bateTexto;
+      });
+
+      status.textContent = `Exibindo ${filtrados.length} de ${itens.length} registro(s).`;
+
+      if (filtrados.length === 0) {
+        galeria.innerHTML = '<p>Nenhum registro encontrado para o filtro selecionado.</p>';
+        return;
+      }
+
+      galeria.innerHTML = filtrados.map(item => {
+        const imgUrl = String(item.url || item.file_id || '').trim();
+        const temHttp = imgUrl.indexOf('http://') === 0 || imgUrl.indexOf('https://') === 0;
+        const dataExibicao = item.data || item.dia_mes || '';
+        const legendaExibicao = item.legenda || '(Sem legenda)';
+
+        return `
+          <article class="card">
+            ${temHttp ? `<img src="${escaparHtml(imgUrl)}" alt="${escaparHtml(legendaExibicao)}" loading="lazy" />` : ''}
+            <div class="data-tag">${escaparHtml(dataExibicao)}${item.ano ? ` • ${escaparHtml(item.ano)}` : ''}</div>
+            <div class="legenda">${escaparHtml(legendaExibicao)}</div>
+            ${temHttp ? `<a class="link-externo" href="${escaparHtml(imgUrl)}" target="_blank" rel="noopener noreferrer">Abrir imagem</a>` : ''}
+          </article>
+        `;
+      }).join('');
+    }
+
+    async function carregarDados() {
+      const status = document.getElementById('status');
+      status.textContent = 'Buscando dados da planilha...';
+      try {
+        const resp = await fetch(API_URL);
+        const json = await resp.json();
+        if (!json || !json.ok || !Array.isArray(json.items)) {
+          throw new Error(json && json.error ? json.error : 'Resposta inválida do servidor.');
+        }
+        itens = json.items;
+        renderizar();
+      } catch (err) {
+        status.textContent = `Erro ao carregar: ${err.message || err}`;
+      }
+    }
+
+    document.getElementById('formAdd').addEventListener('submit', async function (e) {
+      e.preventDefault();
+      const inputUrl = document.getElementById('campoUrl');
+      const inputLegenda = document.getElementById('campoLegenda');
+      const btnSalvar = document.getElementById('btnSalvar');
+      const status = document.getElementById('status');
+
+      const url = inputUrl.value.trim();
+      const legenda = inputLegenda.value.trim();
+
+      if (!url && !legenda) {
+        status.textContent = 'Preencha o link da foto ou a legenda antes de salvar.';
+        return;
+      }
+
+      btnSalvar.disabled = true;
+      status.textContent = 'Salvando na planilha...';
+
+      try {
+        const endpoint = `${API_URL}?acao=add&url=${encodeURIComponent(url)}&legenda=${encodeURIComponent(legenda)}`;
+        const resp = await fetch(endpoint);
+        const json = await resp.json();
+        if (!json || !json.ok) {
+          throw new Error(json && json.error ? json.error : 'Falha ao salvar na planilha.');
+        }
+        inputUrl.value = '';
+        inputLegenda.value = '';
+        await carregarDados();
+        status.textContent = `Salvo com sucesso (ID #${json.added ? json.added.id : ''}).`;
+      } catch (err) {
+        status.textContent = `Erro ao salvar: ${err.message || err}`;
+      } finally {
+        btnSalvar.disabled = false;
+      }
+    });
+
+    document.getElementById('filtroData').addEventListener('change', renderizar);
+    document.getElementById('filtroTexto').addEventListener('input', renderizar);
+    document.getElementById('btnLimpar').addEventListener('click', () => {
+      document.getElementById('filtroData').value = '';
+      document.getElementById('filtroTexto').value = '';
+      renderizar();
+    });
+    document.getElementById('btnAtualizar').addEventListener('click', carregarDados);
+
+    carregarDados();
+  </script>
+</body>
+</html>
