@@ -19,33 +19,57 @@
     }
     .topo {
       display: flex;
+      flex-direction: column;
+      gap: 10px;
+      border-bottom: 1px solid #d4d4d4;
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+    }
+    .topo-linha1 {
+      display: flex;
       flex-wrap: wrap;
       gap: 8px;
       align-items: center;
-      border-bottom: 1px solid #d4d4d4;
-      padding-bottom: 10px;
-      margin-bottom: 10px;
+      justify-content: space-between;
     }
     .topo h1 {
-      font-size: 1.1rem;
+      font-size: 1.15rem;
       margin: 0;
-      margin-right: auto;
     }
-    .btn-imgbb {
+    .topo-botoes {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .btn-atalho {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      background: #0b57d0;
       color: #ffffff;
       padding: 7px 12px;
       border-radius: 6px;
-      font-size: 0.86rem;
+      font-size: 0.82rem;
       font-weight: bold;
       text-decoration: none;
       border: none;
     }
+    .btn-imgbb {
+      background: #0b57d0;
+    }
     .btn-imgbb:hover {
       background: #0842a0;
+    }
+    .btn-drive {
+      background: #15803d;
+    }
+    .btn-drive:hover {
+      background: #14532d;
+    }
+    .topo-filtros {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
     }
     .form-add {
       display: flex;
@@ -130,6 +154,12 @@
       object-fit: cover;
       display: block;
     }
+    .miniatura-box.video-thumb {
+      background: #111111;
+      color: #ffffff;
+      font-weight: bold;
+      font-size: 0.68rem;
+    }
     .info {
       flex: 1;
       min-width: 0;
@@ -180,11 +210,11 @@
     .modal-fundo.aberto {
       display: flex;
     }
-    .modal-fundo img {
+    .modal-fundo img, .modal-fundo video {
       max-width: 100%;
-      max-height: 78vh;
+      max-height: 75vh;
       border-radius: 6px;
-      background: #ffffff;
+      background: #111111;
     }
     .modal-legenda {
       color: #ffffff;
@@ -202,20 +232,29 @@
 <body>
   <div class="container">
     <div class="topo">
-      <h1>Diário por Data</h1>
-      <a href="https://lucidio1957.imgbb.com/" target="_blank" rel="noopener noreferrer" class="btn-imgbb">
-        Subir Fotos (ImgBB) ↗
-      </a>
-      <input type="date" id="filtroData" title="Filtrar por data" />
-      <input type="search" id="filtroTexto" placeholder="Buscar na legenda ou ano..." />
-      <button type="button" id="btnLimpar">Todos</button>
-      <button type="button" id="btnAtualizar">Atualizar</button>
+      <div class="topo-linha1">
+        <h1>Diário por Data</h1>
+        <div class="topo-botoes">
+          <a href="https://lucidio1957.imgbb.com/" target="_blank" rel="noopener noreferrer" class="btn-atalho btn-imgbb">
+            Subir Fotos (ImgBB) ↗
+          </a>
+          <a href="https://drive.google.com/" target="_blank" rel="noopener noreferrer" class="btn-atalho btn-drive">
+            Subir Vídeos (Drive) ↗
+          </a>
+        </div>
+      </div>
+      <div class="topo-filtros">
+        <input type="date" id="filtroData" title="Filtrar por data" />
+        <input type="search" id="filtroTexto" placeholder="Buscar na legenda ou ano..." />
+        <button type="button" id="btnLimpar">Todos</button>
+        <button type="button" id="btnAtualizar">Atualizar</button>
+      </div>
     </div>
 
     <form class="form-add" id="formAdd">
-      <textarea id="campoUrls" placeholder="Cole 1 ou vários links diretos de fotos (um por linha, https://...)"></textarea>
+      <textarea id="campoUrls" placeholder="Cole links de fotos ou vídeos (um por linha, https://...)"></textarea>
       <div class="form-linha">
-        <input type="text" id="campoLegenda" placeholder="Legenda para as fotos..." />
+        <input type="text" id="campoLegenda" placeholder="Legenda para as fotos/vídeos..." />
         <button type="submit" id="btnSalvar">Salvar</button>
       </div>
     </form>
@@ -225,7 +264,10 @@
   </div>
 
   <div class="modal-fundo" id="modalZoom">
-    <img id="modalImg" src="" alt="Foto ampliada" />
+    <div id="modalConteudo" style="width:100%; display:flex; justify-content:center;">
+      <img id="modalImg" src="" alt="Foto ampliada" style="display:none;" />
+      <video id="modalVideo" controls style="display:none;"></video>
+    </div>
     <div class="modal-legenda" id="modalLegenda"></div>
     <div class="modal-botoes">
       <a id="modalLinkExterno" href="#" target="_blank" rel="noopener noreferrer" style="color:#ffffff;font-size:0.9rem;padding:7px 10px;">Abrir original</a>
@@ -261,9 +303,14 @@
       return `${ano}-${mes}-${dia}`;
     }
 
-    function eLinkImagemValido(str) {
+    function eLinkValido(str) {
       const s = String(str || '').trim();
       return /^https?:\/\/.+/i.test(s);
+    }
+
+    function eVideo(str) {
+      const s = String(str || '').trim().toLowerCase();
+      return s.includes('.mp4') || s.includes('.mov') || s.includes('drive.google.com/file') || s.includes('youtube.com') || s.includes('youtu.be');
     }
 
     function escaparHtml(str) {
@@ -276,16 +323,34 @@
 
     function abrirZoom(url, legenda) {
       const modal = document.getElementById('modalZoom');
-      document.getElementById('modalImg').src = url;
+      const modalImg = document.getElementById('modalImg');
+      const modalVideo = document.getElementById('modalVideo');
+      
       document.getElementById('modalLegenda').textContent = legenda || '';
       document.getElementById('modalLinkExterno').href = url;
+
+      if (eVideo(url)) {
+        modalImg.style.display = 'none';
+        modalVideo.src = url;
+        modalVideo.style.display = 'block';
+        modalVideo.play().catch(() => {});
+      } else {
+        modalVideo.style.display = 'none';
+        modalVideo.pause();
+        modalVideo.src = '';
+        modalImg.src = url;
+        modalImg.style.display = 'block';
+      }
+
       modal.classList.add('aberto');
     }
 
     function fecharZoom() {
       const modal = document.getElementById('modalZoom');
+      const modalVideo = document.getElementById('modalVideo');
+      modalVideo.pause();
+      modalVideo.src = '';
       modal.classList.remove('aberto');
-      document.getElementById('modalImg').src = '';
     }
 
     function renderizar() {
@@ -311,24 +376,31 @@
 
       galeria.innerHTML = filtrados.map((item, idx) => {
         const imgUrl = String(item.url || item.file_id || '').trim();
-        const temLink = eLinkImagemValido(imgUrl);
+        const temLink = eLinkValido(imgUrl);
         const dataExibicao = normalizarDataBr(item.data) || item.dia_mes || '';
         const anoExibicao = String(item.ano || '').trim();
         const legendaExibicao = item.legenda || '(Sem legenda)';
+        const ehVideo = eVideo(imgUrl);
 
         return `
           <article class="card">
             ${temLink
-              ? `<div class="miniatura-box" data-idx="${idx}" title="Clique para ampliar">
-                   <img src="${escaparHtml(imgUrl)}" alt="${escaparHtml(legendaExibicao)}" loading="lazy" onerror="this.style.display='none'; this.parentNode.textContent='Sem prévia';" />
-                 </div>`
+              ? ehVideo
+                ? `<div class="miniatura-box video-thumb" data-idx="${idx}" title="Assistir vídeo">
+                     ▶ VÍDEO
+                   </div>`
+                : `<div class="miniatura-box" data-idx="${idx}" title="Clique para ampliar">
+                     <img src="${escaparHtml(imgUrl)}" alt="${escaparHtml(legendaExibicao)}" loading="lazy" onerror="this.style.display='none'; this.parentNode.textContent='Sem prévia';" />
+                   </div>`
               : ''}
             <div class="info">
               <div class="data-tag">${escaparHtml(dataExibicao)}${anoExibicao ? ` • ${escaparHtml(anoExibicao)}` : ''}</div>
               <div class="legenda">${escaparHtml(legendaExibicao)}</div>
               ${temLink
                 ? `<div class="acoes-item">
-                    <button type="button" class="link-acao btn-ampliar" data-idx="${idx}">Ampliar</button>
+                    <button type="button" class="link-acao btn-ampliar" data-idx="${idx}">
+                      ${ehVideo ? 'Assistir' : 'Ampliar'}
+                    </button>
                     <a class="link-acao" href="${escaparHtml(imgUrl)}" target="_blank" rel="noopener noreferrer">Abrir link</a>
                    </div>`
                 : ''}
@@ -377,7 +449,7 @@
       const legenda = inputLegenda.value.trim();
 
       if (linhas.length === 0 && !legenda) {
-        status.textContent = 'Cole pelo menos um link de foto ou digite uma legenda.';
+        status.textContent = 'Cole pelo menos um link de foto/vídeo ou digite uma legenda.';
         return;
       }
 
