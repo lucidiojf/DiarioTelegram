@@ -31,6 +31,22 @@
       margin: 0;
       margin-right: auto;
     }
+    .btn-imgbb {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #0b57d0;
+      color: #ffffff;
+      padding: 7px 12px;
+      border-radius: 6px;
+      font-size: 0.86rem;
+      font-weight: bold;
+      text-decoration: none;
+      border: none;
+    }
+    .btn-imgbb:hover {
+      background: #0842a0;
+    }
     .form-add {
       display: flex;
       flex-direction: column;
@@ -187,6 +203,9 @@
   <div class="container">
     <div class="topo">
       <h1>Diário por Data</h1>
+      <a href="https://lucidio1957.imgbb.com/" target="_blank" rel="noopener noreferrer" class="btn-imgbb">
+        Subir Fotos (ImgBB) ↗
+      </a>
       <input type="date" id="filtroData" title="Filtrar por data" />
       <input type="search" id="filtroTexto" placeholder="Buscar na legenda ou ano..." />
       <button type="button" id="btnLimpar">Todos</button>
@@ -215,7 +234,7 @@
   </div>
 
   <script>
-    const API_URL = 'https://script.google.com/macros/s/AKfycbx6Y00sj1d99Z_ayr08Gs1pttz8A11_n8LTi-tUcof3KHERQWXKOmg6KD_f9lgEIM6B/exec';
+    const API_URL = 'COLE_AQUI_O_SEU_URL_EXEC';
     let itens = [];
 
     function normalizarDataBr(valor) {
