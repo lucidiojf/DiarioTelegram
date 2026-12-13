@@ -178,8 +178,9 @@
       word-break: break-word;
     }
     .acoes-item {
-      margin-top: 4px;
+      margin-top: 5px;
       display: flex;
+      flex-wrap: wrap;
       gap: 10px;
       font-size: 0.8rem;
     }
@@ -195,7 +196,18 @@
     }
     .link-acao:hover {
       text-decoration: underline;
-      background: none;
+    }
+    .link-excluir {
+      color: #dc2626;
+    }
+    .link-excluir:hover {
+      color: #b91c1c;
+    }
+    .link-editar {
+      color: #d97706;
+    }
+    .link-editar:hover {
+      color: #b45309;
     }
     .modal-fundo {
       display: none;
@@ -228,6 +240,27 @@
       display: flex;
       gap: 8px;
       align-items: center;
+    }
+    /* Modal de Edição */
+    .modal-editar-box {
+      background: #ffffff;
+      padding: 16px;
+      border-radius: 8px;
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    }
+    .modal-editar-box h3 {
+      margin: 0 0 4px 0;
+      font-size: 1.1rem;
+    }
+    .modal-editar-box label {
+      font-size: 0.82rem;
+      font-weight: bold;
+      color: #333333;
     }
   </style>
 </head>
@@ -265,6 +298,7 @@
     <div class="galeria" id="galeria"></div>
   </div>
 
+  <!-- MODAL DE VISUALIZAÇÃO (ZOOM) -->
   <div class="modal-fundo" id="modalZoom">
     <div id="modalConteudo" style="width:100%; display:flex; justify-content:center;">
       <img id="modalImg" src="" alt="Foto ampliada" style="display:none;" />
@@ -277,8 +311,30 @@
     </div>
   </div>
 
+  <!-- MODAL DE EDIÇÃO -->
+  <div class="modal-fundo" id="modalEditar">
+    <div class="modal-editar-box">
+      <h3>Editar Registro</h3>
+      <input type="hidden" id="editId" />
+      
+      <label>Data (DD/MM/AAAA):</label>
+      <input type="text" id="editData" placeholder="DD/MM/AAAA" />
+
+      <label>Link da Foto/Vídeo (URL):</label>
+      <input type="text" id="editUrl" placeholder="https://..." />
+
+      <label>Legenda:</label>
+      <textarea id="editLegenda" placeholder="Legenda do registro..."></textarea>
+
+      <div style="display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px;">
+        <button type="button" id="btnCancelarEdicao" style="background:#eee;border:1px solid #999;">Cancelar</button>
+        <button type="button" id="btnSalvarEdicao" style="background:#0b57d0;color:#fff;border:none;">Salvar Alterações</button>
+      </div>
+    </div>
+  </div>
+
   <script>
-    const API_URL = 'https://script.google.com/macros/s/AKfycbx6Y00sj1d99Z_ayr08Gs1pttz8A11_n8LTi-tUcof3KHERQWXKOmg6KD_f9lgEIM6B/exec';
+    const API_URL = 'COLE_AQUI_O_SEU_URL_EXEC';
     let itens = [];
 
     function normalizarDataBr(valor) {
@@ -355,6 +411,40 @@
       modal.classList.remove('aberto');
     }
 
+    function abrirModalEditar(id) {
+      const item = itens.find(i => Number(i.id) === Number(id));
+      if (!item) return;
+
+      document.getElementById('editId').value = item.id;
+      document.getElementById('editData').value = normalizarDataBr(item.data);
+      document.getElementById('editUrl').value = item.url || item.file_id || '';
+      document.getElementById('editLegenda').value = item.legenda || '';
+      document.getElementById('modalEditar').classList.add('aberto');
+    }
+
+    function fecharModalEditar() {
+      document.getElementById('modalEditar').classList.remove('aberto');
+    }
+
+    async function deletarRegistro(id, legenda) {
+      if (!confirm(`Deseja mesmo excluir o registro:\n"${legenda || '(Sem legenda)'}"?`)) return;
+      
+      const status = document.getElementById('status');
+      status.textContent = 'Excluindo registro...';
+      try {
+        const resp = await fetch(`${API_URL}?acao=excluir&id=${id}`);
+        const json = await resp.json();
+        if (json && json.ok) {
+          status.textContent = 'Registro excluído com sucesso.';
+          await carregarDados();
+        } else {
+          throw new Error(json.error || 'Erro ao excluir.');
+        }
+      } catch (err) {
+        status.textContent = `Erro ao excluir: ${err.message}`;
+      }
+    }
+
     function renderizar() {
       const dataIso = document.getElementById('filtroData').value;
       const termo = document.getElementById('filtroTexto').value.trim().toLowerCase();
@@ -398,14 +488,12 @@
             <div class="info">
               <div class="data-tag">${escaparHtml(dataExibicao)}${anoExibicao ? ` • ${escaparHtml(anoExibicao)}` : ''}</div>
               <div class="legenda">${escaparHtml(legendaExibicao)}</div>
-              ${temLink
-                ? `<div class="acoes-item">
-                    <button type="button" class="link-acao btn-ampliar" data-idx="${idx}">
-                      ${ehVideo ? 'Assistir' : 'Ampliar'}
-                    </button>
-                    <a class="link-acao" href="${escaparHtml(imgUrl)}" target="_blank" rel="noopener noreferrer">Abrir link</a>
-                   </div>`
-                : ''}
+              <div class="acoes-item">
+                ${temLink ? `<button type="button" class="link-acao btn-ampliar" data-idx="${idx}">${ehVideo ? 'Assistir' : 'Ampliar'}</button>` : ''}
+                ${temLink ? `<a class="link-acao" href="${escaparHtml(imgUrl)}" target="_blank" rel="noopener noreferrer">Abrir link</a>` : ''}
+                <button type="button" class="link-acao link-editar btn-editar" data-id="${item.id}">Editar</button>
+                <button type="button" class="link-acao link-excluir btn-excluir" data-id="${item.id}" data-legenda="${escaparHtml(legendaExibicao)}">Excluir</button>
+              </div>
             </div>
           </article>
         `;
@@ -417,6 +505,16 @@
           if (!item) return;
           const imgUrl = String(item.url || item.file_id || '').trim();
           abrirZoom(imgUrl, `${normalizarDataBr(item.data)} — ${item.legenda || ''}`);
+        });
+      });
+
+      galeria.querySelectorAll('.btn-editar').forEach(btn => {
+        btn.addEventListener('click', () => abrirModalEditar(btn.getAttribute('data-id')));
+      });
+
+      galeria.querySelectorAll('.btn-excluir').forEach(btn => {
+        btn.addEventListener('click', () => {
+          deletarRegistro(btn.getAttribute('data-id'), btn.getAttribute('data-legenda'));
         });
       });
     }
@@ -484,6 +582,33 @@
         btnSalvar.disabled = false;
       }
     });
+
+    document.getElementById('btnSalvarEdicao').addEventListener('click', async () => {
+      const id = document.getElementById('editId').value;
+      const data = document.getElementById('editData').value.trim();
+      const url = document.getElementById('editUrl').value.trim();
+      const legenda = document.getElementById('editLegenda').value.trim();
+      const status = document.getElementById('status');
+
+      fecharModalEditar();
+      status.textContent = 'Salvando alterações...';
+
+      try {
+        const urlReq = `${API_URL}?acao=editar&id=${id}&data=${encodeURIComponent(data)}&url=${encodeURIComponent(url)}&legenda=${encodeURIComponent(legenda)}`;
+        const resp = await fetch(urlReq);
+        const json = await resp.json();
+        if (json && json.ok) {
+          status.textContent = 'Registro atualizado com sucesso.';
+          await carregarDados();
+        } else {
+          throw new Error(json.error || 'Erro ao editar.');
+        }
+      } catch (err) {
+        status.textContent = `Erro ao editar: ${err.message}`;
+      }
+    });
+
+    document.getElementById('btnCancelarEdicao').addEventListener('click', fecharModalEditar);
 
     document.getElementById('btnFecharModal').addEventListener('click', fecharZoom);
     document.getElementById('modalZoom').addEventListener('click', (e) => {
