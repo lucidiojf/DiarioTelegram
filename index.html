@@ -3,246 +3,538 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="robots" content="noindex, nofollow" />
-  <title>Diário Privado</title>
+  <title>Diário — Mini App</title>
   <style>
-    :root { --bg: #f6f7f9; --card: #fff; --text: #111; --muted: #666; --border: #e2e6ec; }
+    :root {
+      --bg: #ffffff;
+      --surface: #f8f9fa;
+      --border: #e2e6ea;
+      --text: #111827;
+      --muted: #6b7280;
+      --accent: #0f766e;
+      --danger: #b91c1c;
+    }
     * { box-sizing: border-box; }
-    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); }
-    header { position: sticky; top: 0; z-index: 10; background: var(--card); border-bottom: 1px solid var(--border); padding: 12px 14px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-    header h1 { margin: 0 auto 0 0; font-size: 16px; }
-    input, select, button { padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; background: #fff; color: var(--text); }
-    button { cursor: pointer; font-weight: 600; }
-    button.primary { background: #111; color: #fff; border-color: #111; }
-    main { max-width: 980px; margin: 14px auto; padding: 0 14px 40px; }
-    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 14px; }
-    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
-    .item { background: var(--card); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
-    .thumb-wrap { aspect-ratio: 4/3; background: #000; cursor: pointer; display: flex; align-items: center; justify-content: center; }
-    .thumb-wrap img, .thumb-wrap video { width: 100%; height: 100%; object-fit: cover; }
-    .meta { padding: 10px; font-size: 13px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
-    .date { color: var(--muted); font-size: 11px; }
-    .actions { display: flex; gap: 6px; margin-top: auto; }
-    .actions button { flex: 1; padding: 6px; font-size: 12px; }
-    .msg { padding: 16px; border-radius: 10px; background: var(--card); border: 1px solid var(--border); }
-    dialog { border: none; border-radius: 14px; padding: 0; max-width: 92vw; max-height: 90vh; background: #000; color: #fff; }
-    dialog::backdrop { background: rgba(0,0,0,.75); }
-    .modal-body { padding: 12px; display: flex; flex-direction: column; gap: 10px; align-items: center; }
-    .modal-body img, .modal-body video { max-width: 100%; max-height: 72vh; border-radius: 8px; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 14px;
+    }
+    .wrap { max-width: 960px; margin: 0 auto; }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+    }
+    h1 { font-size: 1.15rem; margin: 0; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    input, select, textarea, button {
+      font: inherit;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      background: var(--bg);
+      color: var(--text);
+    }
+    button {
+      cursor: pointer;
+      background: var(--surface);
+      font-weight: 600;
+    }
+    button.primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    button.danger {
+      color: var(--danger);
+      border-color: #fecaca;
+      background: #fef2f2;
+    }
+    .login-box {
+      max-width: 380px;
+      margin: 36px auto;
+      padding: 20px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface);
+    }
+    .login-box h2 { margin: 0 0 6px; font-size: 1.1rem; }
+    .login-box p { margin: 0 0 14px; color: var(--muted); font-size: 0.9rem; }
+    .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+    .field label { font-size: 0.82rem; color: var(--muted); }
+    .status { font-size: 0.85rem; color: var(--muted); min-height: 20px; margin-top: 8px; }
+    .error { color: var(--danger); }
+    .toolbar {
+      display: grid;
+      grid-template-columns: 1fr 120px auto auto;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 640px) {
+      .toolbar { grid-template-columns: 1fr 1fr; }
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 12px;
+    }
+    .card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+    }
+    .thumb {
+      width: 100%;
+      height: 165px;
+      object-fit: cover;
+      background: var(--surface);
+      cursor: pointer;
+      display: block;
+    }
+    .card-body { padding: 10px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+    .meta { font-size: 0.78rem; color: var(--muted); display: flex; justify-content: space-between; }
+    .legenda { font-size: 0.9rem; white-space: pre-wrap; word-break: break-word; }
+    .actions { display: flex; gap: 6px; margin-top: auto; padding-top: 6px; }
+    .actions button { flex: 1; padding: 6px; font-size: 0.82rem; }
+    dialog {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      max-width: 520px;
+      width: calc(100% - 24px);
+      background: var(--bg);
+      color: var(--text);
+    }
+    dialog::backdrop { background: rgba(0, 0, 0, 0.55); }
+    .modal-media {
+      width: 100%;
+      max-height: 60vh;
+      object-fit: contain;
+      border-radius: 8px;
+      background: #000;
+      margin-bottom: 10px;
+    }
+    .hidden { display: none !important; }
   </style>
 </head>
 <body>
-  <header>
-    <h1>Diário Privado</h1>
-    <input id="busca" type="search" placeholder="Buscar legenda ou data..." />
-    <select id="filtroTipo">
-      <option value="">Todos</option>
-      <option value="foto">Fotos</option>
-      <option value="video">Vídeos</option>
-    </select>
-    <button id="btnAtualizar" type="button">Atualizar</button>
-  </header>
+  <div class="wrap">
+    <!-- TELA DE LOGIN -->
+    <section id="loginView" class="login-box">
+      <h2>Entrar no Diário</h2>
+      <p>Informe a senha e escolha por quanto tempo manter a sessão salva neste aparelho.</p>
+      <div class="field">
+        <label for="senhaInput">Senha do painel</label>
+        <input id="senhaInput" type="password" autocomplete="current-password" placeholder="Digite a senha" />
+      </div>
+      <div class="field">
+        <label for="validadeSelect">Validade da sessão</label>
+        <select id="validadeSelect">
+          <option value="1">Diariamente (1 dia)</option>
+          <option value="7">1 semana (7 dias)</option>
+          <option value="14">2 semanas (14 dias)</option>
+          <option value="30">1 mês (30 dias)</option>
+        </select>
+      </div>
+      <button id="btnEntrar" class="primary" type="button" style="width:100%;">Entrar</button>
+      <div id="loginStatus" class="status"></div>
+    </section>
 
-  <main>
-    <section class="panel">
-      <div class="form-grid">
-        <select id="novoTipo">
+    <!-- PAINEL PRINCIPAL -->
+    <section id="appView" class="hidden">
+      <header>
+        <div>
+          <h1>Diário</h1>
+          <div id="sessaoInfo" class="status" style="margin:0;"></div>
+        </div>
+        <div class="row">
+          <button id="btnNovo" class="primary" type="button">+ Novo registro</button>
+          <button id="btnAtualizar" type="button">Atualizar</button>
+          <button id="btnSair" class="danger" type="button">Sair</button>
+        </div>
+      </header>
+
+      <div class="toolbar">
+        <input id="buscaInput" type="search" placeholder="Buscar por legenda, data ou tipo..." />
+        <select id="anoSelect">
+          <option value="">Todos os anos</option>
+        </select>
+        <select id="tipoSelect">
+          <option value="">Foto e vídeo</option>
           <option value="foto">Foto (ImgBB)</option>
           <option value="video">Vídeo (Catbox)</option>
         </select>
-        <input id="novaUrl" type="url" placeholder="Cole 1 ou mais URLs (separadas por vírgula)" />
-        <input id="novaLegenda" type="text" placeholder="Legenda" />
-        <button id="btnAdd" class="primary" type="button">Salvar</button>
+        <button id="btnLimparFiltro" type="button">Limpar</button>
       </div>
+
+      <div id="appStatus" class="status" style="margin-bottom:10px;"></div>
+      <div id="grid" class="grid"></div>
     </section>
+  </div>
 
-    <div id="status" class="msg">Carregando sessão...</div>
-    <section id="galeria" class="grid"></section>
-  </main>
+  <!-- MODAL ADICIONAR / EDITAR -->
+  <dialog id="formDialog">
+    <form id="itemForm" method="dialog">
+      <h3 id="formTitle" style="margin:0 0 10px;">Novo registro</h3>
+      <input type="hidden" id="itemId" />
+      <div class="field">
+        <label for="itemData">Data</label>
+        <input id="itemData" type="date" required />
+      </div>
+      <div class="field">
+        <label for="itemTipo">Tipo</label>
+        <select id="itemTipo">
+          <option value="foto">Foto (ImgBB)</option>
+          <option value="video">Vídeo (Catbox)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="itemUrl">URL da mídia (ImgBB / Catbox)</label>
+        <input id="itemUrl" type="url" required placeholder="https://..." />
+      </div>
+      <div class="field">
+        <label for="itemLegenda">Legenda</label>
+        <textarea id="itemLegenda" rows="3" placeholder="Descrição curta..."></textarea>
+      </div>
+      <div class="row" style="justify-content:flex-end;">
+        <button id="btnCancelarForm" type="button">Cancelar</button>
+        <button class="primary" type="submit">Salvar</button>
+      </div>
+    </form>
+  </dialog>
 
-  <dialog id="modal">
-    <div class="modal-body">
-      <div id="modalMidia"></div>
-      <div id="modalLegenda"></div>
-      <button id="btnFecharModal" type="button">Fechar</button>
+  <!-- MODAL VISUALIZAR -->
+  <dialog id="viewDialog">
+    <div id="viewMediaWrap"></div>
+    <div id="viewMeta" class="status" style="margin-bottom:6px;"></div>
+    <div id="viewLegenda" class="legenda" style="margin-bottom:12px;"></div>
+    <div class="row" style="justify-content:flex-end;">
+      <button id="btnFecharView" type="button">Fechar</button>
     </div>
   </dialog>
 
   <script>
-    const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbzEiW1Klt4kCb_u6VVNdnVs26Q6rEqpRHlJ0nFfSrbIcF0NdK50njlZKwGY0A6wN-I/exec';
-    const qs = new URLSearchParams(window.location.search);
-    const SESSAO_UID = (qs.get('uid') || '').trim();
-    const SESSAO_TOKEN = (qs.get('token') || '').trim();
+    // Substitua pela URL /exec ativa do seu Google Apps Script (Qualquer pessoa)
+    const API_URL = 'https://script.google.com/macros/s/AKfycbzEiW1Klt4kCb_u6VVNdnVs26Q6rEqpRHlJ0nFfSrbIcF0NdK50njlZKwGY0A6wN-I/exec';
+    const STORAGE_KEY = 'diario_sessao_v1';
 
-    let registros = [];
+    let itensCache = [];
 
-    function montarUrl(params = {}) {
-      const url = new URL(WEB_APP_URL);
-      url.searchParams.set('uid', SESSAO_UID);
-      url.searchParams.set('token', SESSAO_TOKEN);
+    const $ = (id) => document.getElementById(id);
+
+    function lerSessao() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return null;
+        const s = JSON.parse(raw);
+        if (!s || !s.token || Date.now() > Number(s.expires_at || s.expiresAt || 0)) {
+          localStorage.removeItem(STORAGE_KEY);
+          return null;
+        }
+        return {
+          uid: String(s.uid || 'miniapp'),
+          token: String(s.token),
+          expiresAt: Number(s.expires_at || s.expiresAt || 0)
+        };
+      } catch {
+        return null;
+      }
+    }
+
+    function salvarSessao(session) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        uid: session.uid || 'miniapp',
+        token: session.token,
+        expires_at: Number(session.expiresAt || session.expires_at || 0)
+      }));
+    }
+
+    function limparSessao() {
+      localStorage.removeItem(STORAGE_KEY);
+    }
+
+    function formatarValidade(expiresAt) {
+      if (!expiresAt) return '';
+      const d = new Date(Number(expiresAt));
+      return 'Sessão até ' + d.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+    }
+
+    function mostrarLogin(msg = '', isErr = false) {
+      $('appView').classList.add('hidden');
+      $('loginView').classList.remove('hidden');
+      $('loginStatus').textContent = msg;
+      $('loginStatus').className = isErr ? 'status error' : 'status';
+    }
+
+    function mostrarApp(sessao) {
+      $('loginView').classList.add('hidden');
+      $('appView').classList.remove('hidden');
+      $('sessaoInfo').textContent = formatarValidade(sessao.expiresAt);
+    }
+
+    async function apiGet(params) {
+      const url = new URL(API_URL);
       Object.entries(params).forEach(([k, v]) => {
-        if (v !== undefined && v !== null && String(v) !== '') {
-          url.searchParams.set(k, String(v));
+        if (v !== undefined && v !== null && v !== '') url.searchParams.set(k, v);
+      });
+      const resp = await fetch(url.toString(), { method: 'GET' });
+      return resp.json();
+    }
+
+    async function apiPost(payload) {
+      const resp = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      return resp.json();
+    }
+
+    async function fazerLogin() {
+      const senha = $('senhaInput').value.trim();
+      const dias = Number($('validadeSelect').value || 1);
+      if (!senha) {
+        mostrarLogin('Digite a senha.', true);
+        return;
+      }
+      $('btnEntrar').disabled = true;
+      mostrarLogin('Validando...');
+      try {
+        const data = await apiPost({ action: 'login', senha, dias, uid: 'miniapp' });
+        if (!data.ok || !data.session) {
+          mostrarLogin(data.error || 'Senha incorreta.', true);
+          return;
         }
-      });
-      return url.toString();
+        salvarSessao(data.session);
+        $('senhaInput').value = '';
+        mostrarApp(data.session);
+        await carregarItens();
+      } catch (err) {
+        mostrarLogin('Falha de conexão com o GAS.', true);
+      } finally {
+        $('btnEntrar').disabled = false;
+      }
     }
 
-    async function api(params = {}) {
-      if (!SESSAO_UID || !SESSAO_TOKEN) {
-        throw new Error('Sessão ausente. Envie /entrar SUA_SENHA no bot e abra pelo botão.');
-      }
-      const res = await fetch(montarUrl(params));
-      const data = await res.json();
-      if (!data || data.ok === false) {
-        throw new Error((data && data.error) || 'Acesso negado.');
-      }
-      return data;
-    }
-
-    function normalizarItens(data) {
-      if (Array.isArray(data && data.items)) {
-        return data.items.map(x => ({
-          id: x.id,
-          data: x.data || '',
-          tipo: String(x.tipo || 'foto').toLowerCase(),
-          url: String(x.url || x.file_id || '').trim(),
-          legenda: String(x.legenda || '').trim()
-        })).filter(x => x.url);
-      }
-      const rows = (data && data.rows) || [];
-      const corpo = rows.length > 1 && String(rows[0][0]).toLowerCase() === 'id' ? rows.slice(1) : rows;
-      return corpo.map(r => ({
-        id: r[0],
-        data: r[1] || '',
-        tipo: String(r[3] || r[4] || 'foto').toLowerCase(),
-        url: String(r[5] || '').trim(),
-        legenda: String(r[4] || r[6] || '').trim()
-      })).filter(x => x.url);
-    }
-
-    function renderizar() {
-      const termo = document.getElementById('busca').value.trim().toLowerCase();
-      const tipo = document.getElementById('filtroTipo').value;
-      const galeria = document.getElementById('galeria');
-
-      const filtrados = registros.filter(item => {
-        const okTipo = !tipo || item.tipo === tipo;
-        const okTexto = !termo || `${item.data} ${item.legenda} ${item.url}`.toLowerCase().includes(termo);
-        return okTipo && okTexto;
-      });
-
-      galeria.innerHTML = '';
-      filtrados.forEach(item => {
-        const card = document.createElement('article');
-        card.className = 'item';
-
-        const thumb = document.createElement('div');
-        thumb.className = 'thumb-wrap';
-        if (item.tipo === 'video') {
-          const vid = document.createElement('video');
-          vid.src = item.url;
-          vid.muted = true;
-          vid.preload = 'metadata';
-          thumb.appendChild(vid);
-        } else {
-          const img = document.createElement('img');
-          img.src = item.url;
-          img.loading = 'lazy';
-          img.alt = item.legenda || 'Registro do diário';
-          thumb.appendChild(img);
-        }
-        thumb.addEventListener('click', () => abrirModal(item));
-
-        const meta = document.createElement('div');
-        meta.className = 'meta';
-        meta.innerHTML = `<span class="date">#${item.id} • ${item.data} • ${item.tipo}</span><div>${escapeHtml(item.legenda)}</div>`;
-
-        const actions = document.createElement('div');
-        actions.className = 'actions';
-
-        const btnEdit = document.createElement('button');
-        btnEdit.type = 'button';
-        btnEdit.textContent = 'Editar';
-        btnEdit.addEventListener('click', () => editarItem(item));
-
-        const btnDel = document.createElement('button');
-        btnDel.type = 'button';
-        btnDel.textContent = 'Excluir';
-        btnDel.addEventListener('click', () => excluirItem(item));
-
-        actions.append(btnEdit, btnDel);
-        meta.appendChild(actions);
-        card.append(thumb, meta);
-        galeria.appendChild(card);
-      });
+    function atualizarFiltroAnos() {
+      const anos = [...new Set(itensCache.map(i => String(i.ano || '').trim()).filter(Boolean))].sort().reverse();
+      const atual = $('anoSelect').value;
+      $('anoSelect').innerHTML = '<option value="">Todos os anos</option>' +
+        anos.map(a => `<option value="${escapeHtml(a)}">${escapeHtml(a)}</option>`).join('');
+      if (anos.includes(atual)) $('anoSelect').value = atual;
     }
 
     function escapeHtml(str) {
-      return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+      return String(str || '').replace(/[&<>"']/g, (m) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
     }
 
-    function abrirModal(item) {
-      const box = document.getElementById('modalMidia');
-      box.innerHTML = item.tipo === 'video'
-        ? `<video src="${escapeHtml(item.url)}" controls autoplay></video>`
-        : `<img src="${escapeHtml(item.url)}" alt="${escapeHtml(item.legenda)}" />`;
-      document.getElementById('modalLegenda').textContent = `${item.data} — ${item.legenda}`;
-      document.getElementById('modal').showModal();
+    function renderizarGrade() {
+      const busca = $('buscaInput').value.trim().toLowerCase();
+      const ano = $('anoSelect').value;
+      const tipo = $('tipoSelect').value;
+
+      const filtrados = itensCache.filter((item) => {
+        if (ano && String(item.ano || '') !== ano) return false;
+        if (tipo && String(item.tipo || '').toLowerCase() !== tipo) return false;
+        if (busca) {
+          const alvo = `${item.legenda || ''} ${item.data || ''} ${item.dia_mes || ''} ${item.tipo || ''}`.toLowerCase();
+          if (!alvo.includes(busca)) return false;
+        }
+        return true;
+      });
+
+      if (!filtrados.length) {
+        $('grid').innerHTML = '<div class="status">Nenhum registro encontrado.</div>';
+        return;
+      }
+
+      $('grid').innerHTML = filtrados.map((item) => {
+        const isVideo = String(item.tipo || '').toLowerCase() === 'video';
+        const url = String(item.file_id || '');
+        const mediaHtml = isVideo
+          ? `<video class="thumb" src="${escapeHtml(url)}" preload="metadata" muted onclick="abrirModalVer('${escapeHtml(item.id)}')"></video>`
+          : `<img class="thumb" src="${escapeHtml(url)}" loading="lazy" alt="${escapeHtml(item.legenda || 'Foto')}" onclick="abrirModalVer('${escapeHtml(item.id)}')" />`;
+
+        return `
+          <article class="card">
+            ${mediaHtml}
+            <div class="card-body">
+              <div class="meta">
+                <span>${escapeHtml(item.dia_mes || item.data || '')}</span>
+                <span>${escapeHtml(item.tipo || 'foto')}</span>
+              </div>
+              <div class="legenda">${escapeHtml(item.legenda || '')}</div>
+              <div class="actions">
+                <button type="button" onclick="abrirModalEditar('${escapeHtml(item.id)}')">Editar</button>
+                <button type="button" class="danger" onclick="excluirRegistro('${escapeHtml(item.id)}')">Excluir</button>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
     }
 
-    async function carregar() {
-      const status = document.getElementById('status');
-      status.style.display = 'block';
-      status.textContent = 'Carregando...';
+    async function carregarItens() {
+      const sessao = lerSessao();
+      if (!sessao) {
+        mostrarLogin('Sessão expirada. Entre novamente.', true);
+        return;
+      }
+      $('appStatus').textContent = 'Carregando...';
+      $('appStatus').className = 'status';
       try {
-        const data = await api({ acao: 'list' });
-        registros = normalizarItens(data);
-        status.style.display = 'none';
-        renderizar();
-      } catch (err) {
-        status.textContent = err.message;
+        const data = await apiGet({ action: 'list', uid: sessao.uid, token: sessao.token });
+        if (!data.ok) {
+          if (/sessao/i.test(data.error || '')) {
+            limparSessao();
+            mostrarLogin('Sessão expirada. Entre novamente.', true);
+            return;
+          }
+          $('appStatus').textContent = data.error || 'Erro ao carregar.';
+          $('appStatus').className = 'status error';
+          return;
+        }
+        itensCache = Array.isArray(data.items) ? data.items : [];
+        atualizarFiltroAnos();
+        renderizarGrade();
+        $('appStatus').textContent = `${itensCache.length} registro(s)`;
+      } catch {
+        $('appStatus').textContent = 'Falha ao buscar registros.';
+        $('appStatus').className = 'status error';
       }
     }
 
-    async function adicionar() {
-      const tipo = document.getElementById('novoTipo').value;
-      const urls = document.getElementById('novaUrl').value.split(',').map(s => s.trim()).filter(Boolean);
-      const legenda = document.getElementById('novaLegenda').value.trim();
-      if (!urls.length) return;
+    function abrirModalNovo() {
+      $('formTitle').textContent = 'Novo registro';
+      $('itemId').value = '';
+      $('itemData').value = new Date().toISOString().slice(0, 10);
+      $('itemTipo').value = 'foto';
+      $('itemUrl').value = '';
+      $('itemLegenda').value = '';
+      $('formDialog').showModal();
+    }
 
-      for (const url of urls) {
-        await api({ acao: 'add', tipo, url, legenda });
+    function abrirModalEditar(id) {
+      const item = itensCache.find(i => String(i.id) === String(id));
+      if (!item) return;
+      $('formTitle').textContent = 'Editar registro';
+      $('itemId').value = item.id;
+      $('itemData').value = item.data || new Date().toISOString().slice(0, 10);
+      $('itemTipo').value = (item.tipo || 'foto').toLowerCase() === 'video' ? 'video' : 'foto';
+      $('itemUrl').value = item.file_id || '';
+      $('itemLegenda').value = item.legenda || '';
+      $('formDialog').showModal();
+    }
+
+    function abrirModalVer(id) {
+      const item = itensCache.find(i => String(i.id) === String(id));
+      if (!item) return;
+      const isVideo = String(item.tipo || '').toLowerCase() === 'video';
+      const url = String(item.file_id || '');
+      $('viewMediaWrap').innerHTML = isVideo
+        ? `<video class="modal-media" src="${escapeHtml(url)}" controls autoplay></video>`
+        : `<img class="modal-media" src="${escapeHtml(url)}" alt="${escapeHtml(item.legenda || '')}" />`;
+      $('viewMeta').textContent = `${item.data || item.dia_mes || ''} • ${item.tipo || 'foto'}`;
+      $('viewLegenda').textContent = item.legenda || '';
+      $('viewDialog').showModal();
+    }
+
+    async function salvarFormulario(ev) {
+      ev.preventDefault();
+      const sessao = lerSessao();
+      if (!sessao) {
+        $('formDialog').close();
+        mostrarLogin('Sessão expirada.', true);
+        return;
       }
-      document.getElementById('novaUrl').value = '';
-      document.getElementById('novaLegenda').value = '';
-      await carregar();
+
+      const id = $('itemId').value.trim();
+      const dataIso = $('itemData').value;
+      const partes = dataIso.split('-');
+      const ano = partes[0] || String(new Date().getFullYear());
+      const diaMes = partes.length === 3 ? `${partes[2]}/${partes[1]}` : '';
+
+      const payload = {
+        action: id ? 'edit' : 'add',
+        uid: sessao.uid,
+        token: sessao.token,
+        id: id || undefined,
+        data: dataIso,
+        dia_mes: diaMes,
+        ano,
+        tipo: $('itemTipo').value,
+        file_id: $('itemUrl').value.trim(),
+        legenda: $('itemLegenda').value.trim()
+      };
+
+      $('appStatus').textContent = 'Salvando...';
+      const res = await apiPost(payload);
+      if (!res.ok) {
+        $('appStatus').textContent = res.error || 'Erro ao salvar.';
+        $('appStatus').className = 'status error';
+        return;
+      }
+      $('formDialog').close();
+      await carregarItens();
     }
 
-    async function editarItem(item) {
-      const novaLegenda = prompt('Nova legenda:', item.legenda);
-      if (novaLegenda === null) return;
-      await api({ acao: 'edit', id: item.id, legenda: novaLegenda.trim() });
-      await carregar();
+    async function excluirRegistro(id) {
+      const sessao = lerSessao();
+      if (!sessao) return;
+      if (!confirm('Excluir este registro?')) return;
+      $('appStatus').textContent = 'Excluindo...';
+      const res = await apiPost({ action: 'delete', uid: sessao.uid, token: sessao.token, id });
+      if (!res.ok) {
+        $('appStatus').textContent = res.error || 'Erro ao excluir.';
+        $('appStatus').className = 'status error';
+        return;
+      }
+      await carregarItens();
     }
 
-    async function excluirItem(item) {
-      if (!confirm(`Excluir o registro #${item.id}?`)) return;
-      await api({ acao: 'delete', id: item.id });
-      await carregar();
-    }
-
-    document.getElementById('btnAtualizar').addEventListener('click', carregar);
-    document.getElementById('btnAdd').addEventListener('click', () => adicionar().catch(e => alert(e.message)));
-    document.getElementById('busca').addEventListener('input', renderizar);
-    document.getElementById('filtroTipo').addEventListener('change', renderizar);
-    document.getElementById('btnFecharModal').addEventListener('click', () => {
-      document.getElementById('modalMidia').innerHTML = '';
-      document.getElementById('modal').close();
+    $('btnEntrar').addEventListener('click', fazerLogin);
+    $('senhaInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') fazerLogin(); });
+    $('btnSair').addEventListener('click', () => { limparSessao(); mostrarLogin('Sessão encerrada.'); });
+    $('btnAtualizar').addEventListener('click', carregarItens);
+    $('btnNovo').addEventListener('click', abrirModalNovo);
+    $('btnCancelarForm').addEventListener('click', () => $('formDialog').close());
+    $('itemForm').addEventListener('submit', salvarFormulario);
+    $('btnFecharView').addEventListener('click', () => {
+      $('viewMediaWrap').innerHTML = '';
+      $('viewDialog').close();
+    });
+    $('buscaInput').addEventListener('input', renderizarGrade);
+    $('anoSelect').addEventListener('change', renderizarGrade);
+    $('tipoSelect').addEventListener('change', renderizarGrade);
+    $('btnLimparFiltro').addEventListener('click', () => {
+      $('buscaInput').value = '';
+      $('anoSelect').value = '';
+      $('tipoSelect').value = '';
+      renderizarGrade();
     });
 
-    window.addEventListener('DOMContentLoaded', carregar);
+    (function init() {
+      const sessao = lerSessao();
+      if (sessao) {
+        mostrarApp(sessao);
+        carregarItens();
+      } else {
+        mostrarLogin();
+      }
+    })();
   </script>
 </body>
 </html>
