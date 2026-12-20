@@ -3,627 +3,236 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Diário por Data</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Diário Privado</title>
   <style>
+    :root { --bg: #f6f7f9; --card: #fff; --text: #111; --muted: #666; --border: #e2e6ec; }
     * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      padding: 12px;
-      font-family: Arial, Helvetica, sans-serif;
-      background: #ffffff;
-      color: #111111;
-    }
-    .container {
-      max-width: 900px;
-      margin: 0 auto;
-    }
-    .topo {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      border-bottom: 1px solid #d4d4d4;
-      padding-bottom: 12px;
-      margin-bottom: 12px;
-    }
-    .topo-linha1 {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-      justify-content: space-between;
-    }
-    .topo h1 {
-      font-size: 1.15rem;
-      margin: 0;
-    }
-    .topo-botoes {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-    .btn-atalho {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      color: #ffffff;
-      padding: 7px 12px;
-      border-radius: 6px;
-      font-size: 0.82rem;
-      font-weight: bold;
-      text-decoration: none;
-      border: none;
-    }
-    .btn-imgbb {
-      background: #0b57d0;
-    }
-    .btn-imgbb:hover {
-      background: #0842a0;
-    }
-    .btn-catbox {
-      background: #7c3aed;
-    }
-    .btn-catbox:hover {
-      background: #6d28d9;
-    }
-    .topo-filtros {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      align-items: center;
-    }
-    .form-add {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      padding: 10px;
-      border: 1px solid #cccccc;
-      border-radius: 8px;
-      background: #fafafa;
-      margin-bottom: 10px;
-    }
-    .form-linha {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-    .form-linha input[type="text"] {
-      flex: 1 1 200px;
-    }
-    textarea, input, button {
-      font-size: 0.9rem;
-      padding: 7px 10px;
-      border: 1px solid #444444;
-      border-radius: 6px;
-      background: #ffffff;
-      color: #111111;
-      font-family: Arial, Helvetica, sans-serif;
-    }
-    textarea {
-      min-height: 68px;
-      resize: vertical;
-    }
-    button {
-      cursor: pointer;
-      font-weight: bold;
-    }
-    button:hover:not(:disabled) {
-      background: #eeeeee;
-    }
-    button:disabled {
-      opacity: 0.6;
-      cursor: wait;
-    }
-    .status {
-      font-size: 0.86rem;
-      color: #222222;
-      margin-bottom: 10px;
-    }
-    .galeria {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .card {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      border: 1px solid #cccccc;
-      border-radius: 8px;
-      padding: 8px;
-      background: #ffffff;
-    }
-    .miniatura-box {
-      width: 68px;
-      height: 68px;
-      min-width: 68px;
-      border-radius: 6px;
-      border: 1px solid #d4d4d4;
-      background: #f5f5f5;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      overflow: hidden;
-      cursor: zoom-in;
-      font-size: 0.72rem;
-      color: #555555;
-      text-align: center;
-    }
-    .miniatura-box img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
-    .miniatura-box.video-thumb {
-      background: #1e1b4b;
-      color: #ffffff;
-      font-weight: bold;
-      font-size: 0.68rem;
-      flex-direction: column;
-      gap: 2px;
-    }
-    .info {
-      flex: 1;
-      min-width: 0;
-    }
-    .data-tag {
-      font-size: 0.82rem;
-      font-weight: bold;
-      color: #222222;
-      margin-bottom: 3px;
-    }
-    .legenda {
-      font-size: 0.92rem;
-      color: #111111;
-      word-break: break-word;
-    }
-    .acoes-item {
-      margin-top: 5px;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      font-size: 0.8rem;
-    }
-    .link-acao {
-      color: #0b57d0;
-      text-decoration: none;
-      cursor: pointer;
-      background: none;
-      border: none;
-      padding: 0;
-      font-size: 0.8rem;
-      font-weight: normal;
-    }
-    .link-acao:hover {
-      text-decoration: underline;
-    }
-    .link-excluir {
-      color: #dc2626;
-    }
-    .link-excluir:hover {
-      color: #b91c1c;
-    }
-    .link-editar {
-      color: #d97706;
-    }
-    .link-editar:hover {
-      color: #b45309;
-    }
-    .modal-fundo {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.85);
-      z-index: 9999;
-      padding: 16px;
-      align-items: center;
-      justify-content: center;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .modal-fundo.aberto {
-      display: flex;
-    }
-    .modal-fundo img, .modal-fundo video {
-      max-width: 100%;
-      max-height: 75vh;
-      border-radius: 6px;
-      background: #111111;
-    }
-    .modal-legenda {
-      color: #ffffff;
-      font-size: 0.92rem;
-      text-align: center;
-      max-width: 90%;
-    }
-    .modal-botoes {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-    }
-    /* Modal de Edição */
-    .modal-editar-box {
-      background: #ffffff;
-      padding: 16px;
-      border-radius: 8px;
-      width: 100%;
-      max-width: 480px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
-    }
-    .modal-editar-box h3 {
-      margin: 0 0 4px 0;
-      font-size: 1.1rem;
-    }
-    .modal-editar-box label {
-      font-size: 0.82rem;
-      font-weight: bold;
-      color: #333333;
-    }
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); }
+    header { position: sticky; top: 0; z-index: 10; background: var(--card); border-bottom: 1px solid var(--border); padding: 12px 14px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    header h1 { margin: 0 auto 0 0; font-size: 16px; }
+    input, select, button { padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; background: #fff; color: var(--text); }
+    button { cursor: pointer; font-weight: 600; }
+    button.primary { background: #111; color: #fff; border-color: #111; }
+    main { max-width: 980px; margin: 14px auto; padding: 0 14px 40px; }
+    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 14px; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
+    .item { background: var(--card); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
+    .thumb-wrap { aspect-ratio: 4/3; background: #000; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+    .thumb-wrap img, .thumb-wrap video { width: 100%; height: 100%; object-fit: cover; }
+    .meta { padding: 10px; font-size: 13px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+    .date { color: var(--muted); font-size: 11px; }
+    .actions { display: flex; gap: 6px; margin-top: auto; }
+    .actions button { flex: 1; padding: 6px; font-size: 12px; }
+    .msg { padding: 16px; border-radius: 10px; background: var(--card); border: 1px solid var(--border); }
+    dialog { border: none; border-radius: 14px; padding: 0; max-width: 92vw; max-height: 90vh; background: #000; color: #fff; }
+    dialog::backdrop { background: rgba(0,0,0,.75); }
+    .modal-body { padding: 12px; display: flex; flex-direction: column; gap: 10px; align-items: center; }
+    .modal-body img, .modal-body video { max-width: 100%; max-height: 72vh; border-radius: 8px; }
   </style>
 </head>
 <body>
-  <div class="container">
-    <div class="topo">
-      <div class="topo-linha1">
-        <h1>Diário por Data</h1>
-        <div class="topo-botoes">
-          <a href="https://lucidio1957.imgbb.com/" target="_blank" rel="noopener noreferrer" class="btn-atalho btn-imgbb">
-            Subir Fotos (ImgBB) ↗
-          </a>
-          <a href="https://catbox.moe/" target="_blank" rel="noopener noreferrer" class="btn-atalho btn-catbox">
-            Subir Vídeos/Arquivos (Catbox) ↗
-          </a>
-        </div>
+  <header>
+    <h1>Diário Privado</h1>
+    <input id="busca" type="search" placeholder="Buscar legenda ou data..." />
+    <select id="filtroTipo">
+      <option value="">Todos</option>
+      <option value="foto">Fotos</option>
+      <option value="video">Vídeos</option>
+    </select>
+    <button id="btnAtualizar" type="button">Atualizar</button>
+  </header>
+
+  <main>
+    <section class="panel">
+      <div class="form-grid">
+        <select id="novoTipo">
+          <option value="foto">Foto (ImgBB)</option>
+          <option value="video">Vídeo (Catbox)</option>
+        </select>
+        <input id="novaUrl" type="url" placeholder="Cole 1 ou mais URLs (separadas por vírgula)" />
+        <input id="novaLegenda" type="text" placeholder="Legenda" />
+        <button id="btnAdd" class="primary" type="button">Salvar</button>
       </div>
-      <div class="topo-filtros">
-        <input type="date" id="filtroData" title="Filtrar por data" />
-        <input type="search" id="filtroTexto" placeholder="Buscar na legenda ou ano..." />
-        <button type="button" id="btnLimpar">Todos</button>
-        <button type="button" id="btnAtualizar">Atualizar</button>
-      </div>
+    </section>
+
+    <div id="status" class="msg">Carregando sessão...</div>
+    <section id="galeria" class="grid"></section>
+  </main>
+
+  <dialog id="modal">
+    <div class="modal-body">
+      <div id="modalMidia"></div>
+      <div id="modalLegenda"></div>
+      <button id="btnFecharModal" type="button">Fechar</button>
     </div>
-
-    <form class="form-add" id="formAdd">
-      <textarea id="campoUrls" placeholder="Cole links de fotos, vídeos ou PDFs (um por linha, https://...)"></textarea>
-      <div class="form-linha">
-        <input type="text" id="campoLegenda" placeholder="Legenda para as fotos/vídeos..." />
-        <button type="submit" id="btnSalvar">Salvar</button>
-      </div>
-    </form>
-
-    <div class="status" id="status">Carregando registros...</div>
-    <div class="galeria" id="galeria"></div>
-  </div>
-
-  <!-- MODAL DE VISUALIZAÇÃO (ZOOM) -->
-  <div class="modal-fundo" id="modalZoom">
-    <div id="modalConteudo" style="width:100%; display:flex; justify-content:center;">
-      <img id="modalImg" src="" alt="Foto ampliada" style="display:none;" />
-      <video id="modalVideo" controls style="display:none;"></video>
-    </div>
-    <div class="modal-legenda" id="modalLegenda"></div>
-    <div class="modal-botoes">
-      <a id="modalLinkExterno" href="#" target="_blank" rel="noopener noreferrer" style="color:#ffffff;font-size:0.9rem;padding:7px 10px;text-decoration:none;">Abrir original</a>
-      <button type="button" id="btnFecharModal">Fechar</button>
-    </div>
-  </div>
-
-  <!-- MODAL DE EDIÇÃO -->
-  <div class="modal-fundo" id="modalEditar">
-    <div class="modal-editar-box">
-      <h3>Editar Registro</h3>
-      <input type="hidden" id="editId" />
-      
-      <label>Data (DD/MM/AAAA):</label>
-      <input type="text" id="editData" placeholder="DD/MM/AAAA" />
-
-      <label>Link da Foto/Vídeo (URL):</label>
-      <input type="text" id="editUrl" placeholder="https://..." />
-
-      <label>Legenda:</label>
-      <textarea id="editLegenda" placeholder="Legenda do registro..."></textarea>
-
-      <div style="display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px;">
-        <button type="button" id="btnCancelarEdicao" style="background:#eee;border:1px solid #999;">Cancelar</button>
-        <button type="button" id="btnSalvarEdicao" style="background:#0b57d0;color:#fff;border:none;">Salvar Alterações</button>
-      </div>
-    </div>
-  </div>
+  </dialog>
 
   <script>
-    const API_URL = 'https://script.google.com/macros/s/AKfycbzEiW1Klt4kCb_u6VVNdnVs26Q6rEqpRHlJ0nFfSrbIcF0NdK50njlZKwGY0A6wN-I/exec';
-    let itens = [];
+    const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbzEiW1Klt4kCb_u6VVNdnVs26Q6rEqpRHlJ0nFfSrbIcF0NdK50njlZKwGY0A6wN-I/exec';
+    const qs = new URLSearchParams(window.location.search);
+    const SESSAO_UID = (qs.get('uid') || '').trim();
+    const SESSAO_TOKEN = (qs.get('token') || '').trim();
 
-    function normalizarDataBr(valor) {
-      const s = String(valor || '').trim();
-      if (!s) return '';
-      if (/^\d{2}\/\d{2}\/\d{4}$/.test(s)) return s;
-      const d = new Date(s);
-      if (!isNaN(d.getTime())) {
-        const dia = String(d.getDate()).padStart(2, '0');
-        const mes = String(d.getMonth() + 1).padStart(2, '0');
-        const ano = d.getFullYear();
-        return `${dia}/${mes}/${ano}`;
-      }
-      return s;
-    }
+    let registros = [];
 
-    function brParaIso(dataBr) {
-      const limpo = normalizarDataBr(dataBr);
-      const partes = limpo.split('/');
-      if (partes.length !== 3) return '';
-      const dia = partes[0].trim().padStart(2, '0');
-      const mes = partes[1].trim().padStart(2, '0');
-      const ano = partes[2].trim();
-      return `${ano}-${mes}-${dia}`;
-    }
-
-    function eLinkValido(str) {
-      const s = String(str || '').trim();
-      return /^https?:\/\/.+/i.test(s);
-    }
-
-    function eVideo(str) {
-      const s = String(str || '').trim().toLowerCase();
-      return s.includes('.mp4') || s.includes('.mov') || s.includes('.webm') || s.includes('.m4v') || s.includes('catbox.video') || s.includes('drive.google.com/file');
-    }
-
-    function escaparHtml(str) {
-      return String(str || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-    }
-
-    function abrirZoom(url, legenda) {
-      const modal = document.getElementById('modalZoom');
-      const modalImg = document.getElementById('modalImg');
-      const modalVideo = document.getElementById('modalVideo');
-      
-      document.getElementById('modalLegenda').textContent = legenda || '';
-      document.getElementById('modalLinkExterno').href = url;
-
-      if (eVideo(url)) {
-        modalImg.style.display = 'none';
-        modalVideo.src = url;
-        modalVideo.style.display = 'block';
-        modalVideo.play().catch(() => {});
-      } else {
-        modalVideo.style.display = 'none';
-        modalVideo.pause();
-        modalVideo.src = '';
-        modalImg.src = url;
-        modalImg.style.display = 'block';
-      }
-
-      modal.classList.add('aberto');
-    }
-
-    function fecharZoom() {
-      const modal = document.getElementById('modalZoom');
-      const modalVideo = document.getElementById('modalVideo');
-      modalVideo.pause();
-      modalVideo.src = '';
-      modal.classList.remove('aberto');
-    }
-
-    function abrirModalEditar(id) {
-      const item = itens.find(i => Number(i.id) === Number(id));
-      if (!item) return;
-
-      document.getElementById('editId').value = item.id;
-      document.getElementById('editData').value = normalizarDataBr(item.data);
-      document.getElementById('editUrl').value = item.url || item.file_id || '';
-      document.getElementById('editLegenda').value = item.legenda || '';
-      document.getElementById('modalEditar').classList.add('aberto');
-    }
-
-    function fecharModalEditar() {
-      document.getElementById('modalEditar').classList.remove('aberto');
-    }
-
-    async function deletarRegistro(id, legenda) {
-      if (!confirm(`Deseja mesmo excluir o registro:\n"${legenda || '(Sem legenda)'}"?`)) return;
-      
-      const status = document.getElementById('status');
-      status.textContent = 'Excluindo registro...';
-      try {
-        const resp = await fetch(`${API_URL}?acao=excluir&id=${id}`);
-        const json = await resp.json();
-        if (json && json.ok) {
-          status.textContent = 'Registro excluído com sucesso.';
-          await carregarDados();
-        } else {
-          throw new Error(json.error || 'Erro ao excluir.');
+    function montarUrl(params = {}) {
+      const url = new URL(WEB_APP_URL);
+      url.searchParams.set('uid', SESSAO_UID);
+      url.searchParams.set('token', SESSAO_TOKEN);
+      Object.entries(params).forEach(([k, v]) => {
+        if (v !== undefined && v !== null && String(v) !== '') {
+          url.searchParams.set(k, String(v));
         }
-      } catch (err) {
-        status.textContent = `Erro ao excluir: ${err.message}`;
+      });
+      return url.toString();
+    }
+
+    async function api(params = {}) {
+      if (!SESSAO_UID || !SESSAO_TOKEN) {
+        throw new Error('Sessão ausente. Envie /entrar SUA_SENHA no bot e abra pelo botão.');
       }
+      const res = await fetch(montarUrl(params));
+      const data = await res.json();
+      if (!data || data.ok === false) {
+        throw new Error((data && data.error) || 'Acesso negado.');
+      }
+      return data;
+    }
+
+    function normalizarLinhas(rows = []) {
+      const corpo = rows.length > 1 && String(rows[0][0]).toLowerCase() === 'id' ? rows.slice(1) : rows;
+      return corpo.map(r => ({
+        id: r[0],
+        data: r[1] || '',
+        tipo: String(r[4] || 'foto').toLowerCase(),
+        url: String(r[5] || '').trim(),
+        legenda: String(r[6] || '').trim()
+      })).filter(x => x.url);
     }
 
     function renderizar() {
-      const dataIso = document.getElementById('filtroData').value;
-      const termo = document.getElementById('filtroTexto').value.trim().toLowerCase();
+      const termo = document.getElementById('busca').value.trim().toLowerCase();
+      const tipo = document.getElementById('filtroTipo').value;
       const galeria = document.getElementById('galeria');
-      const status = document.getElementById('status');
 
-      const filtrados = itens.filter(item => {
-        const dataFormatada = normalizarDataBr(item.data || '');
-        const bateData = !dataIso || brParaIso(dataFormatada) === dataIso;
-        const alvoTexto = `${item.legenda || ''} ${dataFormatada} ${item.ano || ''}`.toLowerCase();
-        const bateTexto = !termo || alvoTexto.indexOf(termo) !== -1;
-        return bateData && bateTexto;
+      const filtrados = registros.filter(item => {
+        const okTipo = !tipo || item.tipo === tipo;
+        const okTexto = !termo || `${item.data} ${item.legenda} ${item.url}`.toLowerCase().includes(termo);
+        return okTipo && okTexto;
       });
 
-      status.textContent = `Exibindo ${filtrados.length} de ${itens.length} registro(s).`;
+      galeria.innerHTML = '';
+      filtrados.forEach(item => {
+        const card = document.createElement('article');
+        card.className = 'item';
 
-      if (filtrados.length === 0) {
-        galeria.innerHTML = '<p>Nenhum registro encontrado para o filtro selecionado.</p>';
-        return;
-      }
+        const thumb = document.createElement('div');
+        thumb.className = 'thumb-wrap';
+        if (item.tipo === 'video') {
+          const vid = document.createElement('video');
+          vid.src = item.url;
+          vid.muted = true;
+          vid.preload = 'metadata';
+          thumb.appendChild(vid);
+        } else {
+          const img = document.createElement('img');
+          img.src = item.url;
+          img.loading = 'lazy';
+          img.alt = item.legenda || 'Registro do diário';
+          thumb.appendChild(img);
+        }
+        thumb.addEventListener('click', () => abrirModal(item));
 
-      galeria.innerHTML = filtrados.map((item, idx) => {
-        const imgUrl = String(item.url || item.file_id || '').trim();
-        const temLink = eLinkValido(imgUrl);
-        const dataExibicao = normalizarDataBr(item.data) || item.dia_mes || '';
-        const anoExibicao = String(item.ano || '').trim();
-        const legendaExibicao = item.legenda || '(Sem legenda)';
-        const ehVideo = eVideo(imgUrl);
+        const meta = document.createElement('div');
+        meta.className = 'meta';
+        meta.innerHTML = `<span class="date">#${item.id} • ${item.data} • ${item.tipo}</span><div>${escapeHtml(item.legenda)}</div>`;
 
-        return `
-          <article class="card">
-            ${temLink
-              ? ehVideo
-                ? `<div class="miniatura-box video-thumb" data-idx="${idx}" title="Assistir vídeo">
-                     <span>▶</span><span>VÍDEO</span>
-                   </div>`
-                : `<div class="miniatura-box" data-idx="${idx}" title="Clique para ampliar">
-                     <img src="${escaparHtml(imgUrl)}" alt="${escaparHtml(legendaExibicao)}" loading="lazy" onerror="this.style.display='none'; this.parentNode.textContent='Sem prévia';" />
-                   </div>`
-              : ''}
-            <div class="info">
-              <div class="data-tag">${escaparHtml(dataExibicao)}${anoExibicao ? ` • ${escaparHtml(anoExibicao)}` : ''}</div>
-              <div class="legenda">${escaparHtml(legendaExibicao)}</div>
-              <div class="acoes-item">
-                ${temLink ? `<button type="button" class="link-acao btn-ampliar" data-idx="${idx}">${ehVideo ? 'Assistir' : 'Ampliar'}</button>` : ''}
-                ${temLink ? `<a class="link-acao" href="${escaparHtml(imgUrl)}" target="_blank" rel="noopener noreferrer">Abrir link</a>` : ''}
-                <button type="button" class="link-acao link-editar btn-editar" data-id="${item.id}">Editar</button>
-                <button type="button" class="link-acao link-excluir btn-excluir" data-id="${item.id}" data-legenda="${escaparHtml(legendaExibicao)}">Excluir</button>
-              </div>
-            </div>
-          </article>
-        `;
-      }).join('');
+        const actions = document.createElement('div');
+        actions.className = 'actions';
 
-      galeria.querySelectorAll('.miniatura-box, .btn-ampliar').forEach(el => {
-        el.addEventListener('click', () => {
-          const item = filtrados[Number(el.getAttribute('data-idx'))];
-          if (!item) return;
-          const imgUrl = String(item.url || item.file_id || '').trim();
-          abrirZoom(imgUrl, `${normalizarDataBr(item.data)} — ${item.legenda || ''}`);
-        });
-      });
+        const btnEdit = document.createElement('button');
+        btnEdit.type = 'button';
+        btnEdit.textContent = 'Editar';
+        btnEdit.addEventListener('click', () => editarItem(item));
 
-      galeria.querySelectorAll('.btn-editar').forEach(btn => {
-        btn.addEventListener('click', () => abrirModalEditar(btn.getAttribute('data-id')));
-      });
+        const btnDel = document.createElement('button');
+        btnDel.type = 'button';
+        btnDel.textContent = 'Excluir';
+        btnDel.addEventListener('click', () => excluirItem(item));
 
-      galeria.querySelectorAll('.btn-excluir').forEach(btn => {
-        btn.addEventListener('click', () => {
-          deletarRegistro(btn.getAttribute('data-id'), btn.getAttribute('data-legenda'));
-        });
+        actions.append(btnEdit, btnDel);
+        meta.appendChild(actions);
+        card.append(thumb, meta);
+        galeria.appendChild(card);
       });
     }
 
-    async function carregarDados() {
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    function abrirModal(item) {
+      const box = document.getElementById('modalMidia');
+      box.innerHTML = item.tipo === 'video'
+        ? `<video src="${escapeHtml(item.url)}" controls autoplay></video>`
+        : `<img src="${escapeHtml(item.url)}" alt="${escapeHtml(item.legenda)}" />`;
+      document.getElementById('modalLegenda').textContent = `${item.data} — ${item.legenda}`;
+      document.getElementById('modal').showModal();
+    }
+
+    async function carregar() {
       const status = document.getElementById('status');
-      status.textContent = 'Buscando dados da planilha...';
+      status.style.display = 'block';
+      status.textContent = 'Carregando...';
       try {
-        const resp = await fetch(API_URL);
-        const json = await resp.json();
-        if (!json || !json.ok || !Array.isArray(json.items)) {
-          throw new Error(json && json.error ? json.error : 'Resposta inválida do servidor.');
-        }
-        itens = json.items;
+        const data = await api({ acao: 'list' });
+        registros = normalizarLinhas(data.rows || []);
+        status.style.display = 'none';
         renderizar();
       } catch (err) {
-        status.textContent = `Erro ao carregar: ${err.message || err}`;
+        status.textContent = err.message;
       }
     }
 
-    document.getElementById('formAdd').addEventListener('submit', async function (e) {
-      e.preventDefault();
-      const inputUrls = document.getElementById('campoUrls');
-      const inputLegenda = document.getElementById('campoLegenda');
-      const btnSalvar = document.getElementById('btnSalvar');
-      const status = document.getElementById('status');
+    async function adicionar() {
+      const tipo = document.getElementById('novoTipo').value;
+      const urls = document.getElementById('novaUrl').value.split(',').map(s => s.trim()).filter(Boolean);
+      const legenda = document.getElementById('novaLegenda').value.trim();
+      if (!urls.length) return;
 
-      const linhas = inputUrls.value
-        .split(/\r?\n/)
-        .map(u => u.trim())
-        .filter(u => u.length > 0);
-      const legenda = inputLegenda.value.trim();
-
-      if (linhas.length === 0 && !legenda) {
-        status.textContent = 'Cole pelo menos um link de foto/vídeo ou digite uma legenda.';
-        return;
+      for (const url of urls) {
+        await api({ acao: 'add', tipo, url, legenda });
       }
+      document.getElementById('novaUrl').value = '';
+      document.getElementById('novaLegenda').value = '';
+      await carregar();
+    }
 
-      const fila = linhas.length > 0 ? linhas : [''];
+    async function editarItem(item) {
+      const novaLegenda = prompt('Nova legenda:', item.legenda);
+      if (novaLegenda === null) return;
+      await api({ acao: 'edit', id: item.id, legenda: novaLegenda.trim() });
+      await carregar();
+    }
 
-      btnSalvar.disabled = true;
-      let salvos = 0;
+    async function excluirItem(item) {
+      if (!confirm(`Excluir o registro #${item.id}?`)) return;
+      await api({ acao: 'delete', id: item.id });
+      await carregar();
+    }
 
-      try {
-        for (let i = 0; i < fila.length; i++) {
-          const urlAtual = fila[i];
-          status.textContent = `Salvando ${i + 1} de ${fila.length}...`;
-          const endpoint = `${API_URL}?acao=add&url=${encodeURIComponent(urlAtual)}&legenda=${encodeURIComponent(legenda)}`;
-          const resp = await fetch(endpoint);
-          const json = await resp.json();
-          if (!json || !json.ok) {
-            throw new Error(json && json.error ? json.error : `Falha no item ${i + 1}.`);
-          }
-          salvos++;
-        }
-
-        inputUrls.value = '';
-        inputLegenda.value = '';
-        await carregarDados();
-        status.textContent = `${salvos} registro(s) salvo(s) com sucesso.`;
-      } catch (err) {
-        await carregarDados();
-        status.textContent = `Salvos ${salvos} antes do erro: ${err.message || err}`;
-      } finally {
-        btnSalvar.disabled = false;
-      }
+    document.getElementById('btnAtualizar').addEventListener('click', carregar);
+    document.getElementById('btnAdd').addEventListener('click', () => adicionar().catch(e => alert(e.message)));
+    document.getElementById('busca').addEventListener('input', renderizar);
+    document.getElementById('filtroTipo').addEventListener('change', renderizar);
+    document.getElementById('btnFecharModal').addEventListener('click', () => {
+      document.getElementById('modalMidia').innerHTML = '';
+      document.getElementById('modal').close();
     });
 
-    document.getElementById('btnSalvarEdicao').addEventListener('click', async () => {
-      const id = document.getElementById('editId').value;
-      const data = document.getElementById('editData').value.trim();
-      const url = document.getElementById('editUrl').value.trim();
-      const legenda = document.getElementById('editLegenda').value.trim();
-      const status = document.getElementById('status');
-
-      fecharModalEditar();
-      status.textContent = 'Salvando alterações...';
-
-      try {
-        const urlReq = `${API_URL}?acao=editar&id=${id}&data=${encodeURIComponent(data)}&url=${encodeURIComponent(url)}&legenda=${encodeURIComponent(legenda)}`;
-        const resp = await fetch(urlReq);
-        const json = await resp.json();
-        if (json && json.ok) {
-          status.textContent = 'Registro atualizado com sucesso.';
-          await carregarDados();
-        } else {
-          throw new Error(json.error || 'Erro ao editar.');
-        }
-      } catch (err) {
-        status.textContent = `Erro ao editar: ${err.message}`;
-      }
-    });
-
-    document.getElementById('btnCancelarEdicao').addEventListener('click', fecharModalEditar);
-
-    document.getElementById('btnFecharModal').addEventListener('click', fecharZoom);
-    document.getElementById('modalZoom').addEventListener('click', (e) => {
-      if (e.target.id === 'modalZoom') fecharZoom();
-    });
-    document.getElementById('filtroData').addEventListener('change', renderizar);
-    document.getElementById('filtroTexto').addEventListener('input', renderizar);
-    document.getElementById('btnLimpar').addEventListener('click', () => {
-      document.getElementById('filtroData').value = '';
-      document.getElementById('filtroTexto').value = '';
-      renderizar();
-    });
-    document.getElementById('btnAtualizar').addEventListener('click', carregarDados);
-
-    carregarDados();
+    window.addEventListener('DOMContentLoaded', carregar);
   </script>
 </body>
 </html>
