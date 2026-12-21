@@ -35,18 +35,22 @@
     }
     h1 { font-size: 1.15rem; margin: 0; }
     .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    input, select, textarea, button {
+    input, select, textarea, button, a.btn-link {
       font: inherit;
       border: 1px solid var(--border);
       border-radius: 8px;
       padding: 8px 10px;
       background: var(--bg);
       color: var(--text);
+      text-decoration: none;
     }
-    button {
+    button, a.btn-link {
       cursor: pointer;
       background: var(--surface);
       font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
     }
     button.primary {
       background: var(--accent);
@@ -57,6 +61,16 @@
       color: var(--danger);
       border-color: #fecaca;
       background: #fef2f2;
+    }
+    a.btn-imgbb {
+      background: #eff6ff;
+      color: #1d4ed8;
+      border-color: #bfdbfe;
+    }
+    a.btn-catbox {
+      background: #f5f3ff;
+      color: #6d28d9;
+      border-color: #ddd6fe;
     }
     .login-box {
       max-width: 380px;
@@ -159,6 +173,8 @@
           <div id="sessaoInfo" class="status" style="margin:0;"></div>
         </div>
         <div class="row">
+          <a class="btn-link btn-imgbb" href="https://lucidio1957.imgbb.com/" target="_blank" rel="noopener noreferrer">ImgBB ↗</a>
+          <a class="btn-link btn-catbox" href="https://catbox.moe/" target="_blank" rel="noopener noreferrer">Catbox ↗</a>
           <button id="btnNovo" class="primary" type="button">+ Novo registro</button>
           <button id="btnAtualizar" type="button">Atualizar</button>
           <button id="btnSair" class="danger" type="button">Sair</button>
@@ -200,8 +216,8 @@
         </select>
       </div>
       <div class="field">
-        <label for="itemUrl">URL da mídia (ImgBB / Catbox)</label>
-        <input id="itemUrl" type="url" required placeholder="https://..." />
+        <label id="itemUrlLabel" for="itemUrl">URL(s) da mídia (ImgBB / Catbox — 1 por linha)</label>
+        <textarea id="itemUrl" rows="3" required placeholder="https://i.ibb.co/...&#10;https://files.catbox.moe/..."></textarea>
       </div>
       <div class="field">
         <label for="itemLegenda">Legenda</label>
@@ -226,7 +242,7 @@
 
   <script>
     // Substitua pela URL /exec ativa do seu Google Apps Script (Qualquer pessoa)
-    const API_URL = 'https://script.google.com/macros/s/AKfycbzEiW1Klt4kCb_u6VVNdnVs26Q6rEqpRHlJ0nFfSrbIcF0NdK50njlZKwGY0A6wN-I/exec';
+    const API_URL = 'COLE_AQUI_SUA_URL_EXEC';
     const STORAGE_KEY = 'diario_sessao_v1';
 
     let itensCache = [];
@@ -419,6 +435,7 @@
 
     function abrirModalNovo() {
       $('formTitle').textContent = 'Novo registro';
+      $('itemUrlLabel').textContent = 'URL(s) da mídia (ImgBB / Catbox — 1 por linha)';
       $('itemId').value = '';
       $('itemData').value = new Date().toISOString().slice(0, 10);
       $('itemTipo').value = 'foto';
@@ -431,6 +448,7 @@
       const item = itensCache.find(i => String(i.id) === String(id));
       if (!item) return;
       $('formTitle').textContent = 'Editar registro';
+      $('itemUrlLabel').textContent = 'URL da mídia (ImgBB / Catbox)';
       $('itemId').value = item.id;
       $('itemData').value = item.data || new Date().toISOString().slice(0, 10);
       $('itemTipo').value = (item.tipo || 'foto').toLowerCase() === 'video' ? 'video' : 'foto';
@@ -466,27 +484,62 @@
       const partes = dataIso.split('-');
       const ano = partes[0] || String(new Date().getFullYear());
       const diaMes = partes.length === 3 ? `${partes[2]}/${partes[1]}` : '';
+      const tipo = $('itemTipo').value;
+      const legenda = $('itemLegenda').value.trim();
+      const urls = $('itemUrl').value
+        .split(/\r?\n/)
+        .map(u => u.trim())
+        .filter(Boolean);
 
-      const payload = {
-        action: id ? 'edit' : 'add',
-        uid: sessao.uid,
-        token: sessao.token,
-        id: id || undefined,
-        data: dataIso,
-        dia_mes: diaMes,
-        ano,
-        tipo: $('itemTipo').value,
-        file_id: $('itemUrl').value.trim(),
-        legenda: $('itemLegenda').value.trim()
-      };
-
-      $('appStatus').textContent = 'Salvando...';
-      const res = await apiPost(payload);
-      if (!res.ok) {
-        $('appStatus').textContent = res.error || 'Erro ao salvar.';
+      if (!urls.length) {
+        $('appStatus').textContent = 'Informe ao menos uma URL válida.';
         $('appStatus').className = 'status error';
         return;
       }
+
+      $('appStatus').textContent = id ? 'Salvando alteração...' : `Salvando ${urls.length} registro(s)...`;
+      $('appStatus').className = 'status';
+
+      if (id) {
+        const res = await apiPost({
+          action: 'edit',
+          uid: sessao.uid,
+          token: sessao.token,
+          id,
+          data: dataIso,
+          dia_mes: diaMes,
+          ano,
+          tipo,
+          file_id: urls[0],
+          legenda
+        });
+        if (!res.ok) {
+          $('appStatus').textContent = res.error || 'Erro ao salvar.';
+          $('appStatus').className = 'status error';
+          return;
+        }
+      } else {
+        for (let i = 0; i < urls.length; i++) {
+          $('appStatus').textContent = `Salvando ${i + 1} de ${urls.length}...`;
+          const res = await apiPost({
+            action: 'add',
+            uid: sessao.uid,
+            token: sessao.token,
+            data: dataIso,
+            dia_mes: diaMes,
+            ano,
+            tipo,
+            file_id: urls[i],
+            legenda
+          });
+          if (!res.ok) {
+            $('appStatus').textContent = res.error || `Erro ao salvar item ${i + 1}.`;
+            $('appStatus').className = 'status error';
+            return;
+          }
+        }
+      }
+
       $('formDialog').close();
       await carregarItens();
     }
