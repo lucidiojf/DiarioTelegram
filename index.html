@@ -88,7 +88,7 @@
     .error { color: var(--danger); }
     .toolbar {
       display: grid;
-      grid-template-columns: 1fr 120px auto auto;
+      grid-template-columns: 1fr 130px 150px auto;
       gap: 8px;
       margin-bottom: 14px;
     }
@@ -115,6 +115,15 @@
       background: var(--surface);
       cursor: pointer;
       display: block;
+    }
+    .pdf-thumb {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 1.05rem;
+      color: #991b1b;
+      background: #fef2f2;
     }
     .card-body { padding: 10px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
     .meta { font-size: 0.78rem; color: var(--muted); display: flex; justify-content: space-between; }
@@ -187,9 +196,10 @@
           <option value="">Todos os anos</option>
         </select>
         <select id="tipoSelect">
-          <option value="">Foto e vídeo</option>
+          <option value="">Todos os tipos</option>
           <option value="foto">Foto (ImgBB)</option>
           <option value="video">Vídeo (Catbox)</option>
+          <option value="pdf">PDF (Catbox)</option>
         </select>
         <button id="btnLimparFiltro" type="button">Limpar</button>
       </div>
@@ -213,6 +223,7 @@
         <select id="itemTipo">
           <option value="foto">Foto (ImgBB)</option>
           <option value="video">Vídeo (Catbox)</option>
+          <option value="pdf">PDF (Catbox)</option>
         </select>
       </div>
       <div class="field">
@@ -236,6 +247,7 @@
     <div id="viewMeta" class="status" style="margin-bottom:6px;"></div>
     <div id="viewLegenda" class="legenda" style="margin-bottom:12px;"></div>
     <div class="row" style="justify-content:flex-end;">
+      <a id="viewExterno" class="btn-link" href="#" target="_blank" rel="noopener noreferrer">Abrir original ↗</a>
       <button id="btnFecharView" type="button">Fechar</button>
     </div>
   </dialog>
@@ -299,6 +311,14 @@
       $('sessaoInfo').textContent = formatarValidade(sessao.expiresAt);
     }
 
+    function detectarTipoItem(item) {
+      const tipo = String(item.tipo || '').toLowerCase();
+      const url = String(item.file_id || '').toLowerCase();
+      if (tipo === 'pdf' || /\.pdf(\?|$)/.test(url)) return 'pdf';
+      if (tipo === 'video' || /\.(mp4|mov|webm|m4v)(\?|$)/.test(url)) return 'video';
+      return 'foto';
+    }
+
     async function apiGet(params) {
       const url = new URL(API_URL);
       Object.entries(params).forEach(([k, v]) => {
@@ -336,7 +356,7 @@
         $('senhaInput').value = '';
         mostrarApp(data.session);
         await carregarItens();
-      } catch (err) {
+      } catch {
         mostrarLogin('Falha de conexão com o GAS.', true);
       } finally {
         $('btnEntrar').disabled = false;
@@ -363,10 +383,11 @@
       const tipo = $('tipoSelect').value;
 
       const filtrados = itensCache.filter((item) => {
+        const tipoItem = detectarTipoItem(item);
         if (ano && String(item.ano || '') !== ano) return false;
-        if (tipo && String(item.tipo || '').toLowerCase() !== tipo) return false;
+        if (tipo && tipoItem !== tipo) return false;
         if (busca) {
-          const alvo = `${item.legenda || ''} ${item.data || ''} ${item.dia_mes || ''} ${item.tipo || ''}`.toLowerCase();
+          const alvo = `${item.legenda || ''} ${item.data || ''} ${item.dia_mes || ''} ${tipoItem}`.toLowerCase();
           if (!alvo.includes(busca)) return false;
         }
         return true;
@@ -378,11 +399,13 @@
       }
 
       $('grid').innerHTML = filtrados.map((item) => {
-        const isVideo = String(item.tipo || '').toLowerCase() === 'video';
+        const tipoItem = detectarTipoItem(item);
         const url = String(item.file_id || '');
-        const mediaHtml = isVideo
+        const mediaHtml = tipoItem === 'video'
           ? `<video class="thumb" src="${escapeHtml(url)}" preload="metadata" muted onclick="abrirModalVer('${escapeHtml(item.id)}')"></video>`
-          : `<img class="thumb" src="${escapeHtml(url)}" loading="lazy" alt="${escapeHtml(item.legenda || 'Foto')}" onclick="abrirModalVer('${escapeHtml(item.id)}')" />`;
+          : tipoItem === 'pdf'
+            ? `<div class="thumb pdf-thumb" onclick="abrirModalVer('${escapeHtml(item.id)}')">PDF ↗</div>`
+            : `<img class="thumb" src="${escapeHtml(url)}" loading="lazy" alt="${escapeHtml(item.legenda || 'Foto')}" onclick="abrirModalVer('${escapeHtml(item.id)}')" />`;
 
         return `
           <article class="card">
@@ -390,7 +413,7 @@
             <div class="card-body">
               <div class="meta">
                 <span>${escapeHtml(item.dia_mes || item.data || '')}</span>
-                <span>${escapeHtml(item.tipo || 'foto')}</span>
+                <span>${escapeHtml(tipoItem)}</span>
               </div>
               <div class="legenda">${escapeHtml(item.legenda || '')}</div>
               <div class="actions">
@@ -451,7 +474,7 @@
       $('itemUrlLabel').textContent = 'URL da mídia (ImgBB / Catbox)';
       $('itemId').value = item.id;
       $('itemData').value = item.data || new Date().toISOString().slice(0, 10);
-      $('itemTipo').value = (item.tipo || 'foto').toLowerCase() === 'video' ? 'video' : 'foto';
+      $('itemTipo').value = detectarTipoItem(item);
       $('itemUrl').value = item.file_id || '';
       $('itemLegenda').value = item.legenda || '';
       $('formDialog').showModal();
@@ -460,12 +483,15 @@
     function abrirModalVer(id) {
       const item = itensCache.find(i => String(i.id) === String(id));
       if (!item) return;
-      const isVideo = String(item.tipo || '').toLowerCase() === 'video';
+      const tipoItem = detectarTipoItem(item);
       const url = String(item.file_id || '');
-      $('viewMediaWrap').innerHTML = isVideo
+      $('viewMediaWrap').innerHTML = tipoItem === 'video'
         ? `<video class="modal-media" src="${escapeHtml(url)}" controls autoplay></video>`
-        : `<img class="modal-media" src="${escapeHtml(url)}" alt="${escapeHtml(item.legenda || '')}" />`;
-      $('viewMeta').textContent = `${item.data || item.dia_mes || ''} • ${item.tipo || 'foto'}`;
+        : tipoItem === 'pdf'
+          ? `<p style="margin:0 0 12px;"><a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">Abrir PDF do Catbox em nova aba ↗</a></p>`
+          : `<img class="modal-media" src="${escapeHtml(url)}" alt="${escapeHtml(item.legenda || '')}" />`;
+      $('viewExterno').href = url || '#';
+      $('viewMeta').textContent = `${item.data || item.dia_mes || ''} • ${tipoItem}`;
       $('viewLegenda').textContent = item.legenda || '';
       $('viewDialog').showModal();
     }
@@ -591,3 +617,6 @@
   </script>
 </body>
 </html>
+```[cite: 5, 6]
+
+Lembre apenas de preencher `API_URL` com a sua implantação `/exec` ativa do Apps Script antes de salvar no GitHub Pages[cite: 5, 6].
