@@ -134,7 +134,7 @@
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 16px;
-      max-width: 520px;
+      max-width: 680px;
       width: calc(100% - 24px);
       background: var(--bg);
       color: var(--text);
@@ -147,6 +147,14 @@
       border-radius: 8px;
       background: #000;
       margin-bottom: 10px;
+    }
+    .modal-pdf {
+      width: 100%;
+      height: 65vh;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 10px;
+      background: var(--surface);
     }
     .hidden { display: none !important; }
   </style>
@@ -485,12 +493,13 @@
       if (!item) return;
       const tipoItem = detectarTipoItem(item);
       const url = String(item.file_id || '');
+      const urlSegura = /^https?:\/\//i.test(url) ? url : '#';
       $('viewMediaWrap').innerHTML = tipoItem === 'video'
-        ? `<video class="modal-media" src="${escapeHtml(url)}" controls autoplay></video>`
+        ? `<video class="modal-media" src="${escapeHtml(urlSegura)}" controls autoplay></video>`
         : tipoItem === 'pdf'
-          ? `<p style="margin:0 0 12px;"><a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">Abrir PDF do Catbox em nova aba ↗</a></p>`
-          : `<img class="modal-media" src="${escapeHtml(url)}" alt="${escapeHtml(item.legenda || '')}" />`;
-      $('viewExterno').href = url || '#';
+          ? `<iframe class="modal-pdf" src="${escapeHtml(urlSegura)}" title="Visualizar PDF"></iframe>`
+          : `<img class="modal-media" src="${escapeHtml(urlSegura)}" alt="${escapeHtml(item.legenda || '')}" />`;
+      $('viewExterno').href = urlSegura;
       $('viewMeta').textContent = `${item.data || item.dia_mes || ''} • ${tipoItem}`;
       $('viewLegenda').textContent = item.legenda || '';
       $('viewDialog').showModal();
@@ -617,6 +626,3 @@
   </script>
 </body>
 </html>
-```[cite: 5, 6]
-
-Lembre apenas de preencher `API_URL` com a sua implantação `/exec` ativa do Apps Script antes de salvar no GitHub Pages[cite: 5, 6].
