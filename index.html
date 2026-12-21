@@ -494,11 +494,16 @@
       const tipoItem = detectarTipoItem(item);
       const url = String(item.file_id || '');
       const urlSegura = /^https?:\/\//i.test(url) ? url : '#';
-      $('viewMediaWrap').innerHTML = tipoItem === 'video'
-        ? `<video class="modal-media" src="${escapeHtml(urlSegura)}" controls autoplay></video>`
-        : tipoItem === 'pdf'
-          ? `<iframe class="modal-pdf" src="${escapeHtml(urlSegura)}" title="Visualizar PDF"></iframe>`
-          : `<img class="modal-media" src="${escapeHtml(urlSegura)}" alt="${escapeHtml(item.legenda || '')}" />`;
+
+      if (tipoItem === 'video') {
+        $('viewMediaWrap').innerHTML = `<video class="modal-media" src="${escapeHtml(urlSegura)}" controls autoplay></video>`;
+      } else if (tipoItem === 'pdf') {
+        $('viewMediaWrap').innerHTML =
+          `<p style="margin:0 0 12px;">O Catbox bloqueia a exibição de PDF dentro do Mini App. Use <strong>Abrir original ↗</strong> para visualizar fora do Telegram.</p>`;
+      } else {
+        $('viewMediaWrap').innerHTML = `<img class="modal-media" src="${escapeHtml(urlSegura)}" alt="${escapeHtml(item.legenda || '')}" />`;
+      }
+
       $('viewExterno').href = urlSegura;
       $('viewMeta').textContent = `${item.data || item.dia_mes || ''} • ${tipoItem}`;
       $('viewLegenda').textContent = item.legenda || '';
