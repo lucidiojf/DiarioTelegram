@@ -128,6 +128,7 @@
     .card-body { padding: 10px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
     .meta { font-size: 0.78rem; color: var(--muted); display: flex; justify-content: space-between; }
     .legenda { font-size: 0.9rem; white-space: pre-wrap; word-break: break-word; }
+    .ext-link { font-size: 0.82rem; color: #1d4ed8; text-decoration: none; font-weight: 600; }
     .actions { display: flex; gap: 6px; margin-top: auto; padding-top: 6px; }
     .actions button { flex: 1; padding: 6px; font-size: 0.82rem; }
     dialog {
@@ -148,16 +149,9 @@
       background: #000;
       margin-bottom: 10px;
     }
-    .modal-pdf {
-      width: 100%;
-      height: 65vh;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      margin-bottom: 10px;
-      background: var(--surface);
-    }
     .hidden { display: none !important; }
   </style>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
   <div class="wrap">
@@ -255,7 +249,7 @@
     <div id="viewMeta" class="status" style="margin-bottom:6px;"></div>
     <div id="viewLegenda" class="legenda" style="margin-bottom:12px;"></div>
     <div class="row" style="justify-content:flex-end;">
-      <a id="viewExterno" class="btn-link" href="#" target="_blank" rel="noopener noreferrer">Abrir original ↗</a>
+      <button id="btnAbrirExterno" class="btn-link" type="button">Abrir original ↗</button>
       <button id="btnFecharView" type="button">Fechar</button>
     </div>
   </dialog>
@@ -266,8 +260,42 @@
     const STORAGE_KEY = 'diario_sessao_v1';
 
     let itensCache = [];
+    let urlModalAtual = '';
 
     const $ = (id) => document.getElementById(id);
+
+    try {
+      if (window.Telegram && window.Telegram.WebApp) {
+        window.Telegram.WebApp.ready();
+      }
+    } catch {}
+
+    function urlSeguraHttp(url) {
+      const s = String(url || '').trim();
+      return /^https?:\/\//i.test(s) ? s : '';
+    }
+
+    function abrirUrlExterna(url) {
+      const limpa = urlSeguraHttp(url);
+      if (!limpa) return;
+      try {
+        const tg = window.Telegram && window.Telegram.WebApp;
+        if (tg && typeof tg.openLink === 'function') {
+          tg.openLink(limpa);
+          return;
+        }
+      } catch {}
+      const win = window.open(limpa, '_blank', 'noopener,noreferrer');
+      if (!win) {
+        const a = document.createElement('a');
+        a.href = limpa;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      }
+    }
 
     function lerSessao() {
       try {
@@ -408,12 +436,16 @@
 
       $('grid').innerHTML = filtrados.map((item) => {
         const tipoItem = detectarTipoItem(item);
-        const url = String(item.file_id || '');
+        const url = urlSeguraHttp(item.file_id || '');
         const mediaHtml = tipoItem === 'video'
           ? `<video class="thumb" src="${escapeHtml(url)}" preload="metadata" muted onclick="abrirModalVer('${escapeHtml(item.id)}')"></video>`
           : tipoItem === 'pdf'
             ? `<div class="thumb pdf-thumb" onclick="abrirModalVer('${escapeHtml(item.id)}')">PDF ↗</div>`
             : `<img class="thumb" src="${escapeHtml(url)}" loading="lazy" alt="${escapeHtml(item.legenda || 'Foto')}" onclick="abrirModalVer('${escapeHtml(item.id)}')" />`;
+
+        const linkDiretoHtml = (tipoItem === 'pdf' && url)
+          ? `<a class="ext-link" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" onclick="event.preventDefault();abrirUrlExterna('${escapeHtml(url)}');">Abrir PDF fora ↗</a>`
+          : '';
 
         return `
           <article class="card">
@@ -424,6 +456,7 @@
                 <span>${escapeHtml(tipoItem)}</span>
               </div>
               <div class="legenda">${escapeHtml(item.legenda || '')}</div>
+              ${linkDiretoHtml}
               <div class="actions">
                 <button type="button" onclick="abrirModalEditar('${escapeHtml(item.id)}')">Editar</button>
                 <button type="button" class="danger" onclick="excluirRegistro('${escapeHtml(item.id)}')">Excluir</button>
@@ -492,19 +525,19 @@
       const item = itensCache.find(i => String(i.id) === String(id));
       if (!item) return;
       const tipoItem = detectarTipoItem(item);
-      const url = String(item.file_id || '');
-      const urlSegura = /^https?:\/\//i.test(url) ? url : '#';
+      const url = urlSeguraHttp(item.file_id || '');
+      urlModalAtual = url;
 
       if (tipoItem === 'video') {
-        $('viewMediaWrap').innerHTML = `<video class="modal-media" src="${escapeHtml(urlSegura)}" controls autoplay></video>`;
+        $('viewMediaWrap').innerHTML = `<video class="modal-media" src="${escapeHtml(url)}" controls autoplay></video>`;
       } else if (tipoItem === 'pdf') {
         $('viewMediaWrap').innerHTML =
-          `<p style="margin:0 0 12px;">O Catbox bloqueia a exibição de PDF dentro do Mini App. Use <strong>Abrir original ↗</strong> para visualizar fora do Telegram.</p>`;
+          `<p style="margin:0 0 12px;">PDF do Catbox não abre embutido no Mini App. Use <strong>Abrir original ↗</strong> para abrir fora do Telegram.</p>`;
       } else {
-        $('viewMediaWrap').innerHTML = `<img class="modal-media" src="${escapeHtml(urlSegura)}" alt="${escapeHtml(item.legenda || '')}" />`;
+        $('viewMediaWrap').innerHTML = `<img class="modal-media" src="${escapeHtml(url)}" alt="${escapeHtml(item.legenda || '')}" />`;
       }
 
-      $('viewExterno').href = urlSegura;
+      $('btnAbrirExterno').disabled = !url;
       $('viewMeta').textContent = `${item.data || item.dia_mes || ''} • ${tipoItem}`;
       $('viewLegenda').textContent = item.legenda || '';
       $('viewDialog').showModal();
@@ -605,7 +638,9 @@
     $('btnNovo').addEventListener('click', abrirModalNovo);
     $('btnCancelarForm').addEventListener('click', () => $('formDialog').close());
     $('itemForm').addEventListener('submit', salvarFormulario);
+    $('btnAbrirExterno').addEventListener('click', () => abrirUrlExterna(urlModalAtual));
     $('btnFecharView').addEventListener('click', () => {
+      urlModalAtual = '';
       $('viewMediaWrap').innerHTML = '';
       $('viewDialog').close();
     });
